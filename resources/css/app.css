@@ -1,0 +1,146 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../../app/Services/**/*.php';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='tab']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    :focus-visible {
+        outline: 2px solid #111111;
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+.airel-prose h1 {
+    font-size: 1.5rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #111111;
+    margin-bottom: 0.75rem;
+}
+
+.airel-prose h2 {
+    font-size: 1.125rem;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: #111111;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid #EBEBEA;
+}
+
+.airel-prose h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #111111;
+    margin-top: 1.15rem;
+    margin-bottom: 0.35rem;
+}
+
+.airel-prose p {
+    margin-bottom: 0.85rem;
+    color: #111111;
+}
+
+.airel-prose ul,
+.airel-prose ol {
+    margin-bottom: 0.9rem;
+    padding-left: 1.35rem;
+}
+
+.airel-prose ul {
+    list-style-type: disc;
+}
+
+.airel-prose ol {
+    list-style-type: decimal;
+}
+
+.airel-prose li {
+    margin-bottom: 0.35rem;
+    color: #111111;
+}
+
+.airel-prose code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background-color: #F4F4F5;
+    border: 1px solid #EBEBEA;
+    border-radius: 4px;
+    padding: 0.1rem 0.35rem;
+    color: #111111;
+}
+
+.airel-prose pre {
+    background-color: #FBFBFA;
+    border: 1px solid #EBEBEA;
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+}
+
+.airel-prose pre code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
+}
+
+.airel-prose blockquote {
+    border-left: 2px solid #111111;
+    padding-left: 0.85rem;
+    color: #52525B;
+    margin: 1rem 0;
+}
+
+.airel-prose hr {
+    border: 0;
+    border-top: 1px solid #EBEBEA;
+    margin: 1.25rem 0;
+}

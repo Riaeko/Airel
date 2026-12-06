@@ -1,0 +1,138 @@
+@php
+    $graphPayload = $this->graphData;
+    $stats = $this->workspaceStats;
+@endphp
+
+<section
+    aria-label="Interactive Knowledge Graph"
+    x-data="airelKnowledgeGraph(@js($graphPayload), @js($activePageId))"
+    @graph-data-updated.window="syncGraph($event.detail.graph, $event.detail.activePageId)"
+    class="flex h-full flex-col px-6 py-6"
+>
+    {{-- Graph Toolbar --}}
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#EBEBEA] pb-4">
+        <div>
+            <h1 class="text-lg font-semibold tracking-tight text-[#111111]">Knowledge Graph</h1>
+            <p class="mt-0.5 text-xs text-[#71717A]">
+                Drag nodes to arrange your map. Click any node to open the document.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded border border-[#EBEBEA] bg-[#FBFBFA] px-2.5 py-1 font-mono text-[11px] text-[#111111]">
+                Nodes: <span x-text="nodes.length">{{ $stats['pages'] }}</span>
+            </span>
+            <span class="rounded border border-[#EBEBEA] bg-[#FBFBFA] px-2.5 py-1 font-mono text-[11px] text-[#111111]">
+                Links: <span x-text="edges.length">{{ $stats['links'] }}</span>
+            </span>
+            <button
+                type="button"
+                @click="toggleOrphansOnly()"
+                :aria-pressed="orphansOnly ? 'true' : 'false'"
+                :class="orphansOnly ? 'border-[#B45309] bg-[#FFFBEB] text-[#92400E]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] hover:bg-[#F4F4F5]'"
+                class="rounded border px-2.5 py-1 font-mono text-[11px] font-medium transition"
+            >
+                Orphans: <span x-text="orphanCount">{{ $stats['orphans'] }}</span>
+            </button>
+            <button
+                type="button"
+                @click="runForceLayout()"
+                class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+            >
+                Auto-Layout
+            </button>
+        </div>
+    </div>
+
+    @if (empty($graphPayload['nodes']))
+        <div class="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-[#EBEBEA] bg-[#FBFBFA] p-12 text-center">
+            <p class="text-sm font-medium text-[#111111]">Your knowledge graph is empty</p>
+            <p class="mt-1 text-xs text-[#71717A]">Create notes and add [[Wiki-Links]] to visualize relationships.</p>
+            <button
+                type="button"
+                wire:click="createPage"
+                class="mt-4 rounded-lg bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#27272A]"
+            >+ Create Note</button>
+        </div>
+    @else
+        {{-- Interactive SVG Canvas --}}
+        <div
+            wire:ignore
+            class="relative flex-1 overflow-hidden rounded-lg border border-[#EBEBEA] bg-[#FBFBFA]"
+            style="min-height: 460px;"
+        >
+            <svg
+                x-ref="svg"
+                viewBox="0 0 1000 620"
+                class="h-full w-full select-none"
+                @pointermove="onPointerMove($event)"
+                @pointerup="onPointerUp($event)"
+                @pointerleave="onPointerUp($event)"
+                role="img"
+                aria-label="Workspace page relationship graph"
+            >
+                <defs>
+                    <marker id="edge-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1A1AA" />
+                    </marker>
+                    <marker id="edge-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111" />
+                    </marker>
+                </defs>
+
+                <g x-ref="edgesLayer"></g>
+                <g x-ref="nodesLayer"></g>
+            </svg>
+
+            {{-- Empty state when filtering by Orphans and 0 orphans exist --}}
+            <div
+                x-show="orphansOnly && orphanCount === 0"
+                x-cloak
+                class="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+                <div class="rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-4 py-3 text-center">
+                    <p class="text-xs font-medium text-[#111111]">No orphan notes in this workspace</p>
+                    <p class="mt-0.5 text-[11px] text-[#71717A]">Every page is connected to at least one other note.</p>
+                </div>
+            </div>
+
+            {{-- Legend --}}
+            <div class="pointer-events-none absolute bottom-3 left-3 flex items-center gap-4 rounded-md border border-[#EBEBEA] bg-[#FFFFFF]/95 px-3 py-1.5 text-[11px] text-[#52525B]">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full border border-[#111111] bg-[#FFFFFF]"></span>
+                    Connected note
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full border border-dashed border-[#B45309] bg-[#FFFBEB]"></span>
+                    Orphan note
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-[#111111]"></span>
+                    Active note
+                </span>
+            </div>
+        </div>
+
+        {{-- Keyboard-Accessible Node Directory (R-32 drag/canvas alternative) --}}
+        <div class="mt-4">
+            <h2 class="mb-2 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+                Node Index (Keyboard Navigation)
+            </h2>
+            <div class="flex flex-wrap gap-1.5">
+                @foreach ($graphPayload['nodes'] as $node)
+                    <button
+                        type="button"
+                        wire:click="selectPage({{ $node['id'] }})"
+                        class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition {{ $node['is_orphan'] ? 'border-dashed border-[#B45309] bg-[#FFFBEB] text-[#92400E] hover:bg-[#FEF3C7]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:border-[#111111] hover:bg-[#F4F4F5]' }}"
+                    >
+                        <span aria-hidden="true">{{ $node['icon'] }}</span>
+                        <span>{{ $node['title'] }}</span>
+                        <span class="font-mono text-[10px] {{ $node['is_orphan'] ? 'text-[#92400E]' : 'text-[#71717A]' }}">
+                            {{ $node['incoming_count'] }} in / {{ $node['outgoing_count'] }} out
+                        </span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+</section>

@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\PageStatus;
+use App\Models\Page;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
+
+class AuthController extends Controller
+{
+    public function showLogin(): View
+    {
+        return view('auth.login');
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $remember = $request->boolean('remember');
+
+        if (! Auth::attempt($credentials, $remember)) {
+            return back()
+                ->withErrors(['email' => 'The provided credentials do not match our records.'])
+                ->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        /** @var User $user */
+        $user = Auth::user();
+        $this->ensureWorkspaceExists($user);
+
+        return redirect()->intended(route('workspace'));
+    }
+
+    public function demoLogin(Request $request): RedirectResponse
+    {
+        $demoUser = User::query()->where('email', 'demo@airel.test')->first();
+
+        if (! $demoUser instanceof User) {
+            $demoUser = User::query()->create([
+                'name' => 'Airel Demo',
+                'email' => 'demo@airel.test',
+                'email_verified_at' => now(),
+                'password' => Hash::make('password'),
+            ]);
+        }
+
+        $this->ensureWorkspaceExists($demoUser);
+
+        Auth::login($demoUser, true);
+        $request->session()->regenerate();
+
+        return redirect()->route('workspace');
+    }
+
+    public function showRegister(): View
+    {
+        return view('auth.register');
+    }
+
+    public function register(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+        ]);
+
+        $user = User::query()->create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        $this->ensureWorkspaceExists($user);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('workspace');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
+
+    private function ensureWorkspaceExists(User $user): void
+    {
+        if ($user->workspaces()->exists()) {
+            return;
+        }
+
+        $workspace = Workspace::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Personal Knowledge OS',
+        ]);
+
+        Page::query()->create([
+            'workspace_id' => $workspace->id,
+            'title' => 'Getting Started',
+            'icon' => '📄',
+            'status' => PageStatus::Draft,
+            'category' => 'General',
+            'is_pinned' => true,
+            'position' => 1,
+            'graph_x' => 360,
+            'graph_y' => 220,
+            'content' => "# Getting Started\n\nWrite Markdown notes and link ideas with `[[Page Title]]` syntax.\n",
+        ]);
+    }
+}
