@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\VaultExportController;
+use App\Livewire\SharedPageView;
 use App\Livewire\WorkspaceShell;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,8 @@ Route::get('/', function () {
         ? redirect()->route('workspace')
         : redirect()->route('login');
 })->name('home');
+
+Route::get('/s/{token}', SharedPageView::class)->name('pages.shared');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

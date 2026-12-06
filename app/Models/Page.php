@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PageStatus;
+use App\Enums\SharePermission;
 use Database\Factories\PageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +29,8 @@ use Illuminate\Support\Str;
     'graph_x',
     'graph_y',
     'last_edited_at',
+    'share_token',
+    'share_permission',
 ])]
 class Page extends Model
 {
@@ -85,7 +88,25 @@ class Page extends Model
             'graph_x' => 'integer',
             'graph_y' => 'integer',
             'last_edited_at' => 'datetime',
+            'share_permission' => SharePermission::class,
         ];
+    }
+
+    public function isShared(): bool
+    {
+        return filled($this->share_token) && $this->share_permission !== null;
+    }
+
+    public function canBeEditedByGuest(): bool
+    {
+        return $this->isShared() && $this->share_permission === SharePermission::Edit;
+    }
+
+    public function shareUrl(): ?string
+    {
+        return $this->isShared()
+            ? route('pages.shared', ['token' => $this->share_token])
+            : null;
     }
 
     /**
@@ -229,6 +250,15 @@ class Page extends Model
                 ->orWhere('content', 'like', $like)
                 ->orWhere('category', 'like', $like);
         });
+    }
+
+    /**
+     * @param  Builder<Page>  $query
+     */
+    public function scopeShared(Builder $query): void
+    {
+        $query->whereNotNull('share_token')
+            ->whereNotNull('share_permission');
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Enums\PageStatus;
+use App\Enums\SharePermission;
 use App\Models\Page;
 use App\Models\Tag;
 use App\Models\User;
@@ -14,6 +15,10 @@ use App\Services\VaultCopilotService;
 use App\Services\WikiLinkSyncService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -104,6 +109,44 @@ class WorkspaceShell extends Component
     public ?int $confirmingDeletePageId = null;
 
     public string $confirmingDeletePageTitle = '';
+
+    public bool $showShareModal = false;
+
+    public bool $showSettingsModal = false;
+
+    public string $settingsTab = 'workspace';
+
+    public string $settingsWorkspaceName = '';
+
+    public string $settingsProfileName = '';
+
+    public string $settingsProfileEmail = '';
+
+    public string $settingsCurrentPassword = '';
+
+    public string $settingsNewPassword = '';
+
+    public string $settingsNewPasswordConfirmation = '';
+
+    public string $settingsNewTagName = '';
+
+    public string $settingsNewTagColor = '#111111';
+
+    public ?string $settingsNotice = null;
+
+    public bool $settingsNoticeIsError = false;
+
+    public bool $confirmingDeleteWorkspace = false;
+
+    /** @var list<string> */
+    public array $tagColorOptions = [
+        '#111111',
+        '#52525B',
+        '#0F766E',
+        '#B45309',
+        '#4338CA',
+        '#B91C1C',
+    ];
 
     /** @var list<string> */
     public array $availableCategories = [
@@ -271,6 +314,26 @@ class WorkspaceShell extends Component
             ->inWorkspace($this->workspace)
             ->orderBy('name')
             ->get(['id', 'workspace_id', 'name', 'color']);
+    }
+
+    #[Computed]
+    public function managedTags(): Collection
+    {
+        return Tag::query()
+            ->inWorkspace($this->workspace)
+            ->withCount('pages')
+            ->orderBy('name')
+            ->get(['id', 'workspace_id', 'name', 'color']);
+    }
+
+    #[Computed]
+    public function sharedPages(): Collection
+    {
+        return Page::query()
+            ->inWorkspace($this->workspace)
+            ->shared()
+            ->ordered()
+            ->get(['id', 'workspace_id', 'title', 'slug', 'icon', 'share_token', 'share_permission', 'last_edited_at']);
     }
 
     #[Computed]
@@ -601,6 +664,299 @@ class WorkspaceShell extends Component
             ->each(fn (Page $referencing) => $syncService->syncLinksForPage($referencing));
 
         $this->flushComputedAndNotifyGraph();
+    }
+
+    public function openSettingsModal(string $tab = 'workspace'): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $this->settingsTab = in_array($tab, ['workspace', 'sharing', 'tags', 'account'], true) ? $tab : 'workspace';
+        $this->settingsWorkspaceName = $this->workspace->name;
+        $this->settingsProfileName = $user->name;
+        $this->settingsProfileEmail = $user->email;
+        $this->settingsCurrentPassword = '';
+        $this->settingsNewPassword = '';
+        $this->settingsNewPasswordConfirmation = '';
+        $this->settingsNewTagName = '';
+        $this->settingsNotice = null;
+        $this->settingsNoticeIsError = false;
+        $this->confirmingDeleteWorkspace = false;
+        $this->resetValidation();
+        $this->showSettingsModal = true;
+    }
+
+    public function closeSettingsModal(): void
+    {
+        $this->showSettingsModal = false;
+        $this->confirmingDeleteWorkspace = false;
+        $this->settingsNotice = null;
+        $this->resetValidation();
+    }
+
+    public function setSettingsTab(string $tab): void
+    {
+        if (in_array($tab, ['workspace', 'sharing', 'tags', 'account'], true)) {
+            $this->settingsTab = $tab;
+            $this->settingsNotice = null;
+            $this->confirmingDeleteWorkspace = false;
+            $this->resetValidation();
+        }
+    }
+
+    public function renameWorkspace(): void
+    {
+        $validated = $this->validate([
+            'settingsWorkspaceName' => ['required', 'string', 'min:2', 'max:80'],
+        ]);
+
+        $newName = trim($validated['settingsWorkspaceName']);
+        $this->workspace->update([
+            'name' => $newName,
+        ]);
+        $this->workspace->refresh();
+
+        $this->settingsNotice = "Workspace renamed to \"{$newName}\".";
+        $this->settingsNoticeIsError = false;
+        unset($this->workspaces);
+    }
+
+    public function deleteCurrentWorkspace(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        if ($user->workspaces()->count() <= 1) {
+            $this->settingsNotice = 'You must keep at least one workspace.';
+            $this->settingsNoticeIsError = true;
+            $this->confirmingDeleteWorkspace = false;
+
+            return;
+        }
+
+        $deletedId = $this->workspace->id;
+        $this->workspace->delete();
+
+        $fallback = $user->workspaces()->whereKeyNot($deletedId)->orderBy('id')->firstOrFail();
+
+        $this->confirmingDeleteWorkspace = false;
+        $this->showSettingsModal = false;
+        $this->switchWorkspace($fallback->id);
+    }
+
+    public function updatePageSharePermission(int $pageId, string $permission): void
+    {
+        $perm = SharePermission::tryFrom($permission);
+        $page = Page::query()->inWorkspace($this->workspace)->shared()->find($pageId);
+
+        if (! $perm instanceof SharePermission || ! $page instanceof Page) {
+            return;
+        }
+
+        $page->update(['share_permission' => $perm]);
+        $this->settingsNotice = "Updated \"{$page->title}\" to {$perm->label()}.";
+        $this->settingsNoticeIsError = false;
+        unset($this->sharedPages, $this->activePage);
+    }
+
+    public function revokePageShare(int $pageId): void
+    {
+        $page = Page::query()->inWorkspace($this->workspace)->shared()->find($pageId);
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $page->update([
+            'share_token' => null,
+            'share_permission' => null,
+        ]);
+
+        $this->settingsNotice = "Stopped sharing \"{$page->title}\".";
+        $this->settingsNoticeIsError = false;
+        unset($this->sharedPages, $this->activePage);
+    }
+
+    public function revokeAllSharedLinks(): void
+    {
+        $count = Page::query()
+            ->inWorkspace($this->workspace)
+            ->shared()
+            ->update([
+                'share_token' => null,
+                'share_permission' => null,
+            ]);
+
+        $this->settingsNotice = $count > 0
+            ? "Revoked {$count} shared link(s)."
+            : 'No active shared links to revoke.';
+        $this->settingsNoticeIsError = false;
+        unset($this->sharedPages, $this->activePage);
+    }
+
+    public function createWorkspaceTag(): void
+    {
+        $validated = $this->validate([
+            'settingsNewTagName' => ['required', 'string', 'min:1', 'max:60'],
+            'settingsNewTagColor' => ['required', 'string', 'max:32'],
+        ]);
+
+        $name = trim($validated['settingsNewTagName']);
+        $color = in_array($validated['settingsNewTagColor'], $this->tagColorOptions, true)
+            ? $validated['settingsNewTagColor']
+            : '#111111';
+
+        $tag = Tag::query()->firstOrCreate(
+            ['workspace_id' => $this->workspace->id, 'name' => $name],
+            ['color' => $color]
+        );
+
+        if (! $tag->wasRecentlyCreated) {
+            $tag->update(['color' => $color]);
+        }
+
+        $this->settingsNewTagName = '';
+        $this->settingsNotice = "Saved tag \"{$name}\".";
+        $this->settingsNoticeIsError = false;
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function deleteWorkspaceTag(int $tagId): void
+    {
+        $tag = Tag::query()->inWorkspace($this->workspace)->find($tagId);
+
+        if (! $tag instanceof Tag) {
+            return;
+        }
+
+        $name = $tag->name;
+        $tag->delete();
+
+        if ($this->filterTag === (string) $tagId) {
+            $this->filterTag = '';
+        }
+
+        $this->settingsNotice = "Deleted tag \"{$name}\".";
+        $this->settingsNoticeIsError = false;
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function updateAccountProfile(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $validated = $this->validate([
+            'settingsProfileName' => ['required', 'string', 'min:2', 'max:120'],
+            'settingsProfileEmail' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+        ]);
+
+        $user->update([
+            'name' => trim($validated['settingsProfileName']),
+            'email' => trim($validated['settingsProfileEmail']),
+        ]);
+
+        $this->settingsNotice = 'Profile updated.';
+        $this->settingsNoticeIsError = false;
+    }
+
+    public function updateAccountPassword(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $validated = $this->validate([
+            'settingsCurrentPassword' => ['required', 'string'],
+            'settingsNewPassword' => ['required', 'string', Password::min(8), 'same:settingsNewPasswordConfirmation'],
+            'settingsNewPasswordConfirmation' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($validated['settingsCurrentPassword'], $user->password)) {
+            $this->addError('settingsCurrentPassword', 'The current password is incorrect.');
+
+            return;
+        }
+
+        $user->update([
+            'password' => Hash::make($validated['settingsNewPassword']),
+        ]);
+
+        $this->settingsCurrentPassword = '';
+        $this->settingsNewPassword = '';
+        $this->settingsNewPasswordConfirmation = '';
+        $this->settingsNotice = 'Password updated.';
+        $this->settingsNoticeIsError = false;
+    }
+
+    public function openShareModal(): void
+    {
+        if ($this->activePage instanceof Page) {
+            $this->showShareModal = true;
+        }
+    }
+
+    public function closeShareModal(): void
+    {
+        $this->showShareModal = false;
+    }
+
+    public function enableSharing(string $permission = 'view'): void
+    {
+        $page = $this->activePage;
+        $perm = SharePermission::tryFrom($permission) ?? SharePermission::View;
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $page->update([
+            'share_token' => $page->share_token ?: Str::random(32),
+            'share_permission' => $perm,
+        ]);
+
+        unset($this->activePage);
+    }
+
+    public function updateSharePermission(string $permission): void
+    {
+        $this->enableSharing($permission);
+    }
+
+    public function regenerateShareToken(): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page || ! $page->isShared()) {
+            return;
+        }
+
+        $page->update([
+            'share_token' => Str::random(32),
+        ]);
+
+        unset($this->activePage);
+    }
+
+    public function disableSharing(): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $page->update([
+            'share_token' => null,
+            'share_permission' => null,
+        ]);
+
+        unset($this->activePage);
     }
 
     public function togglePin(int $pageId): void
@@ -1230,6 +1586,8 @@ class WorkspaceShell extends Component
             $this->graphData,
             $this->workspaceStats,
             $this->workspaceTags,
+            $this->managedTags,
+            $this->sharedPages,
             $this->workspaces,
         );
 

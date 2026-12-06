@@ -27,11 +27,12 @@
         </div>
         <button
             type="button"
-            @click="mobileAiOpen = false"
-            aria-label="Close Vault AI sidebar"
-            class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111] xl:hidden"
+            @click="toggleRightSidebar()"
+            aria-label="Collapse Vault AI sidebar"
+            title="Hide Vault AI sidebar (Ctrl+Shift+\)"
+            class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
         >
-            <span aria-hidden="true">✕</span>
+            <span aria-hidden="true">»</span>
         </button>
     </div>
 

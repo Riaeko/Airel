@@ -133,6 +133,84 @@ class WikiLinkSyncService
     }
 
     /**
+     * Render Markdown safely for a publicly shared page: links only to other
+     * publicly shared pages in the same workspace and never leaks private pages.
+     */
+    public function renderSharedHtml(Page $page, bool $interactiveChecklists = false): string
+    {
+        $content = (string) ($page->content ?? '');
+
+        if (trim($content) === '') {
+            return '';
+        }
+
+        $html = Str::markdown($content, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+
+        $sharedPagesByTitle = Page::query()
+            ->where('workspace_id', $page->workspace_id)
+            ->shared()
+            ->get(['id', 'title', 'slug', 'icon', 'share_token'])
+            ->keyBy(fn (Page $candidate): string => $this->normalizeTitle($candidate->title));
+
+        $segments = preg_split(
+            '/(<pre\b[^>]*>.*?<\/pre>|<code\b[^>]*>.*?<\/code>|<[^>]+>)/is',
+            $html,
+            -1,
+            PREG_SPLIT_DELIM_CAPTURE
+        );
+
+        if ($segments === false) {
+            return $interactiveChecklists ? $this->enableInteractiveChecklists($html) : $html;
+        }
+
+        $output = '';
+
+        foreach ($segments as $index => $segment) {
+            if ($index % 2 === 1 || ! str_contains($segment, '[[')) {
+                $output .= $segment;
+
+                continue;
+            }
+
+            $output .= (string) preg_replace_callback(
+                self::WIKI_LINK_PATTERN,
+                function (array $matches) use ($sharedPagesByTitle): string {
+                    $decodedInner = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    [$targetTitle, $displayLabel] = $this->parseLinkInner($decodedInner);
+
+                    if ($targetTitle === '') {
+                        return $matches[0];
+                    }
+
+                    $targetPage = $sharedPagesByTitle->get($this->normalizeTitle($targetTitle));
+
+                    if ($targetPage instanceof Page && filled($targetPage->share_token)) {
+                        return sprintf(
+                            '<a href="%s" class="wiki-link wiki-link--resolved inline-flex items-center gap-1 rounded border border-[#E4E4E7] bg-[#F4F4F5] px-1.5 py-0.5 text-[0.92em] font-medium text-[#111111] no-underline transition hover:border-[#111111] hover:bg-[#EBEBEA]"><span aria-hidden="true">%s</span><span>%s</span></a>',
+                            e(route('pages.shared', ['token' => $targetPage->share_token])),
+                            e($targetPage->icon ?: '📄'),
+                            e($displayLabel)
+                        );
+                    }
+
+                    return sprintf(
+                        '<span class="inline-flex items-center rounded border border-[#EBEBEA] bg-[#FBFBFA] px-1.5 py-0.5 text-[0.92em] text-[#52525B]" title="Private note">%s</span>',
+                        e($displayLabel)
+                    );
+                },
+                $segment
+            );
+        }
+
+        return $interactiveChecklists
+            ? $this->enableInteractiveChecklists($output)
+            : $output;
+    }
+
+    /**
      * Toggle the Nth GFM task list checkbox (- [ ] <-> - [x]) in raw Markdown,
      * skipping any task list syntax inside fenced code blocks.
      */

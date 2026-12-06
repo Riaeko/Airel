@@ -2,7 +2,36 @@
     x-data="{
         mobileNavOpen: false,
         mobileAiOpen: false,
+        leftSidebarOpen: localStorage.getItem('airel.leftSidebar') !== 'closed',
+        rightSidebarOpen: localStorage.getItem('airel.rightSidebar') !== 'closed',
         templateMenuOpen: false,
+        toggleLeftSidebar() {
+            if (window.innerWidth < 1024) {
+                this.mobileNavOpen = !this.mobileNavOpen;
+                if (this.mobileNavOpen) this.mobileAiOpen = false;
+                return;
+            }
+            this.leftSidebarOpen = !this.leftSidebarOpen;
+            localStorage.setItem('airel.leftSidebar', this.leftSidebarOpen ? 'open' : 'closed');
+        },
+        toggleRightSidebar() {
+            if (window.innerWidth < 1280) {
+                this.mobileAiOpen = !this.mobileAiOpen;
+                if (this.mobileAiOpen) this.mobileNavOpen = false;
+                return;
+            }
+            this.rightSidebarOpen = !this.rightSidebarOpen;
+            localStorage.setItem('airel.rightSidebar', this.rightSidebarOpen ? 'open' : 'closed');
+        },
+        toggleFocusMode() {
+            const shouldHide = this.leftSidebarOpen || this.rightSidebarOpen;
+            this.leftSidebarOpen = !shouldHide;
+            this.rightSidebarOpen = !shouldHide;
+            this.mobileNavOpen = false;
+            this.mobileAiOpen = false;
+            localStorage.setItem('airel.leftSidebar', this.leftSidebarOpen ? 'open' : 'closed');
+            localStorage.setItem('airel.rightSidebar', this.rightSidebarOpen ? 'open' : 'closed');
+        },
         handleKeydown(event) {
             if (event.key === 'Escape') {
                 this.mobileNavOpen = false;
@@ -10,10 +39,24 @@
                 this.templateMenuOpen = false;
                 return;
             }
+            if ((event.ctrlKey || event.metaKey) && event.key === '\\') {
+                event.preventDefault();
+                if (event.shiftKey) {
+                    this.toggleRightSidebar();
+                } else {
+                    this.toggleLeftSidebar();
+                }
+                return;
+            }
             const tag = document.activeElement?.tagName;
             if (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && !document.activeElement?.isContentEditable) {
                 event.preventDefault();
-                this.mobileNavOpen = true;
+                if (window.innerWidth < 1024) {
+                    this.mobileNavOpen = true;
+                } else if (!this.leftSidebarOpen) {
+                    this.leftSidebarOpen = true;
+                    localStorage.setItem('airel.leftSidebar', 'open');
+                }
                 this.$nextTick(() => this.$refs.quickSearch?.focus());
             }
         },
@@ -40,6 +83,9 @@
         }
     }"
     @keydown.window="handleKeydown($event)"
+    @toggle-left-sidebar.window="toggleLeftSidebar()"
+    @toggle-right-sidebar.window="toggleRightSidebar()"
+    @toggle-focus-mode.window="toggleFocusMode()"
     @click="handleWikiClick($event)"
     class="flex h-screen w-full overflow-hidden bg-[#FFFFFF] text-[#111111]"
 >
@@ -48,14 +94,17 @@
         x-show="mobileNavOpen || mobileAiOpen"
         x-cloak
         @click="mobileNavOpen = false; mobileAiOpen = false"
-        class="fixed inset-0 z-30 bg-[#111111]/20 lg:hidden"
+        class="fixed inset-0 z-30 bg-[#111111]/20 xl:hidden"
         aria-hidden="true"
     ></div>
 
     {{-- LEFT SIDEBAR (260px, #FBFBFA) --}}
     <aside
         aria-label="Workspace navigation"
-        :class="mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+        :class="[
+            mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+            leftSidebarOpen ? 'lg:flex' : 'lg:hidden'
+        ]"
         class="fixed inset-y-0 left-0 z-40 flex w-[260px] shrink-0 flex-col border-r border-[#EBEBEA] bg-[#FBFBFA] transition-transform duration-150 lg:static"
     >
         {{-- Brand & Workspace Switcher --}}
@@ -78,11 +127,12 @@
                     </button>
                     <button
                         type="button"
-                        @click="mobileNavOpen = false"
-                        aria-label="Close navigation sidebar"
-                        class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111] lg:hidden"
+                        @click="toggleLeftSidebar()"
+                        aria-label="Collapse navigation sidebar"
+                        title="Hide sidebar (Ctrl+\)"
+                        class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                     >
-                        <span aria-hidden="true">✕</span>
+                        <span aria-hidden="true">«</span>
                     </button>
                 </div>
             </div>
@@ -316,20 +366,30 @@
         </div>
 
         {{-- Account Footer --}}
-        <footer class="flex items-center justify-between border-t border-[#EBEBEA] px-4 py-2.5">
+        <footer class="border-t border-[#EBEBEA] px-3.5 py-2.5">
             <div class="min-w-0">
                 <p class="truncate text-xs font-medium text-[#111111]">{{ auth()->user()->name }}</p>
                 <p class="truncate font-mono text-[10px] text-[#71717A]">{{ auth()->user()->email }}</p>
             </div>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
+            <div class="mt-2 grid grid-cols-2 gap-1.5">
                 <button
-                    type="submit"
-                    class="rounded-md px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    type="button"
+                    wire:click="openSettingsModal('workspace')"
+                    @click="mobileNavOpen = false"
+                    class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
                 >
-                    Sign out
+                    Settings
                 </button>
-            </form>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="w-full rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                    >
+                        Sign out
+                    </button>
+                </form>
+            </div>
         </footer>
     </aside>
 
@@ -340,11 +400,16 @@
             <div class="flex min-w-0 items-center gap-2">
                 <button
                     type="button"
-                    @click="mobileNavOpen = !mobileNavOpen; mobileAiOpen = false"
-                    aria-label="Toggle workspace navigation"
-                    class="flex h-8 w-8 items-center justify-center rounded-md border border-[#EBEBEA] text-xs text-[#111111] hover:bg-[#F4F4F5] lg:hidden"
+                    @click="toggleLeftSidebar()"
+                    :aria-expanded="leftSidebarOpen ? 'true' : 'false'"
+                    aria-label="Toggle left sidebar"
+                    title="Toggle sidebar (Ctrl+\)"
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
-                    <span aria-hidden="true">☰</span>
+                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                        <rect x="2" y="2.5" width="12" height="11" rx="1.75" />
+                        <line x1="6" y1="2.5" x2="6" y2="13.5" />
+                    </svg>
                 </button>
 
                 <div class="flex min-w-0 items-center gap-1.5 text-xs text-[#71717A]">
@@ -384,11 +449,18 @@
 
                 <button
                     type="button"
-                    @click="mobileAiOpen = !mobileAiOpen; mobileNavOpen = false"
-                    aria-label="Toggle Groq AI Vault panel"
-                    class="flex h-8 items-center gap-1.5 rounded-md border border-[#EBEBEA] px-2.5 text-xs font-medium text-[#111111] hover:bg-[#F4F4F5] xl:hidden"
+                    @click="toggleRightSidebar()"
+                    :aria-expanded="rightSidebarOpen ? 'true' : 'false'"
+                    aria-label="Toggle Groq AI Vault sidebar"
+                    title="Toggle Vault AI sidebar (Ctrl+Shift+\)"
+                    :class="rightSidebarOpen ? 'border-[#EBEBEA] bg-[#FBFBFA] text-[#52525B] hover:border-[#111111] hover:text-[#111111]' : 'border-[#111111] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]'"
+                    class="flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition"
                 >
-                    <span>Vault AI</span>
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                        <rect x="2" y="2.5" width="12" height="11" rx="1.75" />
+                        <line x1="10" y1="2.5" x2="10" y2="13.5" />
+                    </svg>
+                    <span class="hidden sm:inline">Vault AI</span>
                 </button>
             </div>
         </header>
@@ -408,7 +480,10 @@
     {{-- RIGHT SIDEBAR (320px, #FBFBFA): Groq AI Vault Intelligence --}}
     <aside
         aria-label="Groq AI Vault Intelligence"
-        :class="mobileAiOpen ? 'translate-x-0' : 'translate-x-full xl:translate-x-0'"
+        :class="[
+            mobileAiOpen ? 'translate-x-0' : 'translate-x-full xl:translate-x-0',
+            rightSidebarOpen ? 'xl:flex' : 'xl:hidden'
+        ]"
         class="fixed inset-y-0 right-0 z-40 flex w-[320px] shrink-0 flex-col border-l border-[#EBEBEA] bg-[#FBFBFA] transition-transform duration-150 xl:static"
     >
         @include('livewire.partials.ai-sidebar')
@@ -416,6 +491,153 @@
 
     {{-- Global Ctrl+K Command Palette --}}
     @include('livewire.partials.command-palette')
+
+    {{-- Minimalist Settings Modal --}}
+    @include('livewire.partials.settings-modal')
+
+    {{-- Minimalist Share Note Modal --}}
+    @if ($showShareModal && $this->activePage)
+        @php $sharedPage = $this->activePage; @endphp
+        <div
+            x-data="{
+                copied: false,
+                copyLink(url) {
+                    if (!url) return;
+                    navigator.clipboard?.writeText(url).then(() => {
+                        this.copied = true;
+                        setTimeout(() => this.copied = false, 2000);
+                    });
+                }
+            }"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="share-modal-title"
+            @keydown.escape.window="$wire.closeShareModal()"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/25 px-4"
+            wire:click.self="closeShareModal"
+        >
+            <div class="w-full max-w-[460px] rounded-xl border border-[#EBEBEA] bg-[#FFFFFF] p-6">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <h2 id="share-modal-title" class="truncate text-sm font-semibold text-[#111111]">
+                            Share "{{ $sharedPage->title }}"
+                        </h2>
+                        <p class="mt-1 text-xs text-[#71717A]">
+                            {{ $sharedPage->isShared() ? 'Anyone with this link can access this note.' : 'This note is currently private to your workspace.' }}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="closeShareModal"
+                        aria-label="Close share dialog"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    >
+                        <span aria-hidden="true">✕</span>
+                    </button>
+                </div>
+
+                @if (! $sharedPage->isShared())
+                    <div class="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <button
+                            type="button"
+                            wire:click="enableSharing('view')"
+                            class="flex flex-col rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3.5 text-left transition hover:border-[#111111] hover:bg-[#FFFFFF]"
+                        >
+                            <span class="text-xs font-semibold text-[#111111]">Share as View Only</span>
+                            <span class="mt-1 text-[11px] leading-relaxed text-[#71717A]">Readers can view formatted Markdown and shared links.</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            wire:click="enableSharing('edit')"
+                            class="flex flex-col rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3.5 text-left transition hover:border-[#111111] hover:bg-[#FFFFFF]"
+                        >
+                            <span class="text-xs font-semibold text-[#111111]">Share as Editable</span>
+                            <span class="mt-1 text-[11px] leading-relaxed text-[#71717A]">Collaborators can edit title, Markdown, and checklists live.</span>
+                        </button>
+                    </div>
+                @else
+                    {{-- Permission Selector --}}
+                    <div class="mt-5">
+                        <p class="mb-2 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Link Permission</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                wire:click="updateSharePermission('view')"
+                                aria-pressed="{{ $sharedPage->share_permission?->value === 'view' ? 'true' : 'false' }}"
+                                class="rounded-lg border px-3 py-2 text-left transition {{ $sharedPage->share_permission?->value === 'view' ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                            >
+                                <span class="block text-xs font-semibold">Can View</span>
+                                <span class="mt-0.5 block text-[10px] {{ $sharedPage->share_permission?->value === 'view' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">Read-only access</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                wire:click="updateSharePermission('edit')"
+                                aria-pressed="{{ $sharedPage->share_permission?->value === 'edit' ? 'true' : 'false' }}"
+                                class="rounded-lg border px-3 py-2 text-left transition {{ $sharedPage->share_permission?->value === 'edit' ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                            >
+                                <span class="block text-xs font-semibold">Can Edit</span>
+                                <span class="mt-0.5 block text-[10px] {{ $sharedPage->share_permission?->value === 'edit' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">Live collaborative edit</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Share URL + Copy --}}
+                    <div class="mt-4">
+                        <label for="share-link-input" class="mb-1.5 block font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Public Share Link</label>
+                        <div class="flex items-center gap-1.5">
+                            <input
+                                id="share-link-input"
+                                type="text"
+                                readonly
+                                value="{{ $sharedPage->shareUrl() }}"
+                                onfocus="this.select()"
+                                class="min-h-[38px] min-w-0 flex-1 rounded-md border border-[#EBEBEA] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-[11px] text-[#111111]"
+                            >
+                            <button
+                                type="button"
+                                @click="copyLink(@js($sharedPage->shareUrl()))"
+                                class="min-h-[38px] shrink-0 rounded-md bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
+                                x-text="copied ? 'Copied' : 'Copy'"
+                            >
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- Open / Regenerate / Revoke --}}
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#EBEBEA] pt-4">
+                        <div class="flex items-center gap-2">
+                            <a
+                                href="{{ $sharedPage->shareUrl() }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
+                            >
+                                Open Link
+                            </a>
+                            <button
+                                type="button"
+                                wire:click="regenerateShareToken"
+                                class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                            >
+                                Regenerate
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            wire:click="disableSharing"
+                            class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#B91C1C] transition hover:border-[#B91C1C] hover:bg-[#FEE2E2]"
+                        >
+                            Stop Sharing
+                        </button>
+                    </div>
+                @endif
+            </div>
+        </div>
+    @endif
 
     {{-- Minimalist Delete Confirmation Dialog --}}
     @if ($confirmingDeletePageId !== null)

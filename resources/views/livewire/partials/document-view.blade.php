@@ -50,6 +50,18 @@
             <div class="flex shrink-0 flex-wrap items-center gap-1 pt-1">
                 <button
                     type="button"
+                    wire:click="openShareModal"
+                    class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition {{ $page->isShared() ? 'border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#27272A]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                >
+                    @if ($page->isShared())
+                        <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
+                        <span>Shared</span>
+                    @else
+                        <span>Share</span>
+                    @endif
+                </button>
+                <button
+                    type="button"
                     wire:click="togglePin({{ $page->id }})"
                     class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >

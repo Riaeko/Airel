@@ -570,6 +570,10 @@ function createAirelCommandPalette(initialPages, exportZipUrl) {
             ];
 
             const actionItems = [
+                { id: 'act-share', group: 'Actions', icon: '↗', label: 'Share Active Note (Public / Collaborative)', meta: 'Share', run: () => this.$wire.openShareModal() },
+                { id: 'act-settings', group: 'Settings', icon: '⚙', label: 'Open Workspace & Account Settings', meta: 'Settings', run: () => this.$wire.openSettingsModal('workspace') },
+                { id: 'act-settings-sharing', group: 'Settings', icon: '↗', label: 'Manage Shared Links', meta: 'Settings', run: () => this.$wire.openSettingsModal('sharing') },
+                { id: 'act-settings-tags', group: 'Settings', icon: '#', label: 'Manage Workspace Tags', meta: 'Settings', run: () => this.$wire.openSettingsModal('tags') },
                 { id: 'act-daily', group: 'Actions', icon: '📅', label: "Open Today's Daily Note", meta: 'Daily', run: () => this.$wire.openOrCreateDailyNote() },
                 { id: 'act-new', group: 'Actions', icon: '+', label: 'Create Blank Note', meta: 'New', run: () => this.$wire.createPage() },
                 { id: 'act-tpl-meeting', group: 'Templates', icon: '🗓️', label: 'New Meeting Notes', meta: 'Template', run: () => this.$wire.createPageFromTemplate('meeting') },
@@ -581,6 +585,9 @@ function createAirelCommandPalette(initialPages, exportZipUrl) {
                 { id: 'act-ai-struct', group: 'Groq AI', icon: '≡', label: 'Structure Rough Notes', meta: 'AI', run: () => this.$wire.structureActiveNote() },
                 { id: 'act-ai-cards', group: 'Groq AI', icon: '▣', label: 'Generate Study Flashcards', meta: 'AI', run: () => this.$wire.generateStudyFlashcards() },
                 { id: 'act-ai-orphans', group: 'Groq AI', icon: '◌', label: 'Batch Orphan Rescue (Graph)', meta: 'AI', run: () => this.$wire.runBatchOrphanRescue() },
+                { id: 'act-toggle-left', group: 'Layout', icon: '«', label: 'Toggle Left Sidebar (Ctrl+\\)', meta: 'View', run: () => window.dispatchEvent(new CustomEvent('toggle-left-sidebar')) },
+                { id: 'act-toggle-right', group: 'Layout', icon: '»', label: 'Toggle Vault AI Sidebar (Ctrl+Shift+\\)', meta: 'View', run: () => window.dispatchEvent(new CustomEvent('toggle-right-sidebar')) },
+                { id: 'act-focus-mode', group: 'Layout', icon: '□', label: 'Toggle Focus Mode (Hide Both Sidebars)', meta: 'Focus', run: () => window.dispatchEvent(new CustomEvent('toggle-focus-mode')) },
                 { id: 'act-export-zip', group: 'Export', icon: '↓', label: 'Export Entire Workspace (.zip)', meta: 'Markdown', run: () => { if (this.exportZipUrl) window.location.href = this.exportZipUrl; } },
             ];
 
