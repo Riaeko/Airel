@@ -105,6 +105,11 @@
     color: #111111;
 }
 
+.airel-prose li:has(> input[type='checkbox']) {
+    list-style-type: none;
+    margin-left: -1.15rem;
+}
+
 .airel-prose code {
     font-family: var(--font-mono);
     font-size: 0.84em;

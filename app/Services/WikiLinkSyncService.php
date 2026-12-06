@@ -129,7 +129,45 @@ class WikiLinkSyncService
             );
         }
 
-        return $output;
+        return $this->enableInteractiveChecklists($output);
+    }
+
+    /**
+     * Toggle the Nth GFM task list checkbox (- [ ] <-> - [x]) in raw Markdown,
+     * skipping any task list syntax inside fenced code blocks.
+     */
+    public function toggleTaskAtIndex(string $markdown, int $targetIndex): string
+    {
+        if ($targetIndex < 0 || trim($markdown) === '') {
+            return $markdown;
+        }
+
+        $lines = preg_split('/\R/', $markdown) ?: [];
+        $inCodeFence = false;
+        $currentIndex = 0;
+
+        foreach ($lines as $i => $line) {
+            if (preg_match('/^\s*```/', $line)) {
+                $inCodeFence = ! $inCodeFence;
+
+                continue;
+            }
+
+            if ($inCodeFence) {
+                continue;
+            }
+
+            if (preg_match('/^(\s*[-*+]\s+\[)([ xX])(\]\s+.*)$/u', $line, $match)) {
+                if ($currentIndex === $targetIndex) {
+                    $nextState = strtolower($match[2]) === 'x' ? ' ' : 'x';
+                    $lines[$i] = $match[1].$nextState.$match[3];
+                    break;
+                }
+                $currentIndex++;
+            }
+        }
+
+        return implode("\n", $lines);
     }
 
     /**
@@ -350,6 +388,31 @@ class WikiLinkSyncService
             $title,
             $icon,
             $label
+        );
+    }
+
+    private function enableInteractiveChecklists(string $html): string
+    {
+        if (! str_contains($html, 'type="checkbox"')) {
+            return $html;
+        }
+
+        $index = 0;
+
+        return (string) preg_replace_callback(
+            '/<input\b([^>]*type="checkbox"[^>]*)>/i',
+            function (array $matches) use (&$index): string {
+                $checked = preg_match('/\bchecked\b/i', $matches[1]) === 1;
+                $current = $index++;
+
+                return sprintf(
+                    '<input type="checkbox" %s data-task-index="%d" aria-label="Toggle task %d" class="airel-task-checkbox mr-2 h-3.5 w-3.5 cursor-pointer rounded border-[#D4D4D8] align-middle accent-[#111111]">',
+                    $checked ? 'checked' : '',
+                    $current,
+                    $current + 1,
+                );
+            },
+            $html
         );
     }
 

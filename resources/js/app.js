@@ -384,12 +384,270 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
     };
 }
 
-window.airelKnowledgeGraph = createAirelKnowledgeGraph;
+function createAirelMarkdownEditor(initialPages) {
+    return {
+        pages: initialPages || [],
+        acOpen: false,
+        acQuery: '',
+        acStart: -1,
+        acIndex: 0,
 
-if (window.Alpine) {
-    window.Alpine.data('airelKnowledgeGraph', createAirelKnowledgeGraph);
+        syncPages(pages) {
+            this.pages = pages || [];
+        },
+
+        get acMatches() {
+            const q = this.acQuery.trim().toLowerCase();
+            return this.pages
+                .filter((p) => q === '' || p.title.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
+                .slice(0, 6);
+        },
+
+        checkAutocomplete() {
+            const el = this.$refs.editor;
+            if (!el) {
+                return;
+            }
+            const pos = el.selectionStart ?? 0;
+            const before = el.value.slice(0, pos);
+            const match = before.match(/\[\[([^\[\]\r\n]*)$/);
+
+            if (!match) {
+                this.acOpen = false;
+                this.acStart = -1;
+                return;
+            }
+
+            this.acStart = pos - match[0].length;
+            this.acQuery = match[1];
+            this.acOpen = true;
+            this.acIndex = 0;
+        },
+
+        onEditorKeydown(event) {
+            if (!this.acOpen) {
+                return;
+            }
+
+            const matches = this.acMatches;
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.acOpen = false;
+                return;
+            }
+
+            if (matches.length === 0) {
+                return;
+            }
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                this.acIndex = (this.acIndex + 1) % matches.length;
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.acIndex = (this.acIndex - 1 + matches.length) % matches.length;
+                return;
+            }
+
+            if (event.key === 'Enter' || event.key === 'Tab') {
+                event.preventDefault();
+                this.pickAutocomplete(matches[this.acIndex].title);
+            }
+        },
+
+        pickAutocomplete(title) {
+            const el = this.$refs.editor;
+            if (!el || this.acStart < 0) {
+                return;
+            }
+
+            const end = el.selectionStart ?? el.value.length;
+            const insertion = `[[${title}]]`;
+            const nextValue = el.value.slice(0, this.acStart) + insertion + el.value.slice(end);
+            const nextCaret = this.acStart + insertion.length;
+
+            this.applyEditorValue(el, nextValue, nextCaret);
+            this.acOpen = false;
+            this.acStart = -1;
+        },
+
+        wrapSelection(prefix, suffix, placeholder) {
+            const el = this.$refs.editor;
+            if (!el) {
+                return;
+            }
+
+            const start = el.selectionStart ?? el.value.length;
+            const end = el.selectionEnd ?? start;
+            const selected = el.value.slice(start, end) || placeholder;
+            const nextValue = el.value.slice(0, start) + prefix + selected + suffix + el.value.slice(end);
+            const caretPos = start + prefix.length + selected.length + suffix.length;
+
+            this.applyEditorValue(el, nextValue, caretPos);
+        },
+
+        insertLinePrefix(prefix) {
+            const el = this.$refs.editor;
+            if (!el) {
+                return;
+            }
+
+            const start = el.selectionStart ?? el.value.length;
+            const lineStart = el.value.lastIndexOf('\n', start - 1) + 1;
+            const nextValue = el.value.slice(0, lineStart) + prefix + el.value.slice(lineStart);
+            const caretPos = start + prefix.length;
+
+            this.applyEditorValue(el, nextValue, caretPos);
+        },
+
+        triggerWikiLink() {
+            const el = this.$refs.editor;
+            if (!el) {
+                return;
+            }
+
+            const start = el.selectionStart ?? el.value.length;
+            const end = el.selectionEnd ?? start;
+            const nextValue = el.value.slice(0, start) + '[[' + el.value.slice(end);
+            const caretPos = start + 2;
+
+            this.applyEditorValue(el, nextValue, caretPos);
+            this.checkAutocomplete();
+        },
+
+        applyEditorValue(el, value, caretPos) {
+            el.value = value;
+            el.focus();
+            el.setSelectionRange(caretPos, caretPos);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+    };
 }
 
-document.addEventListener('alpine:init', () => {
+function createAirelCommandPalette(initialPages, exportZipUrl) {
+    return {
+        open: false,
+        query: '',
+        selectedIndex: 0,
+        pages: initialPages || [],
+        exportZipUrl: exportZipUrl || '',
+
+        syncPages(pages) {
+            this.pages = pages || [];
+        },
+
+        openPalette() {
+            this.open = true;
+            this.query = '';
+            this.selectedIndex = 0;
+            this.$nextTick(() => this.$refs.paletteInput?.focus());
+        },
+
+        closePalette() {
+            this.open = false;
+        },
+
+        get items() {
+            const q = this.query.trim().toLowerCase();
+
+            const pageItems = this.pages.map((p) => ({
+                id: `page-${p.id}`,
+                group: 'Pages',
+                icon: p.icon || '📄',
+                label: p.title,
+                meta: p.category || 'Note',
+                run: () => this.$wire.selectPage(p.id),
+            }));
+
+            const viewItems = [
+                { id: 'view-document', group: 'Views', icon: '📝', label: 'Document Editor', meta: 'Mode A', run: () => this.$wire.setViewMode('document') },
+                { id: 'view-graph', group: 'Views', icon: '🕸️', label: 'Knowledge Graph', meta: 'Mode B', run: () => this.$wire.setViewMode('graph') },
+                { id: 'view-database', group: 'Views', icon: '▦', label: 'Database & Kanban', meta: 'Mode C', run: () => this.$wire.setViewMode('database') },
+            ];
+
+            const actionItems = [
+                { id: 'act-daily', group: 'Actions', icon: '📅', label: "Open Today's Daily Note", meta: 'Daily', run: () => this.$wire.openOrCreateDailyNote() },
+                { id: 'act-new', group: 'Actions', icon: '+', label: 'Create Blank Note', meta: 'New', run: () => this.$wire.createPage() },
+                { id: 'act-tpl-meeting', group: 'Templates', icon: '🗓️', label: 'New Meeting Notes', meta: 'Template', run: () => this.$wire.createPageFromTemplate('meeting') },
+                { id: 'act-tpl-rfc', group: 'Templates', icon: '🏗️', label: 'New Architecture RFC', meta: 'Template', run: () => this.$wire.createPageFromTemplate('rfc') },
+                { id: 'act-tpl-study', group: 'Templates', icon: '📘', label: 'New Study Summary', meta: 'Template', run: () => this.$wire.createPageFromTemplate('study') },
+                { id: 'act-tpl-weekly', group: 'Templates', icon: '🧭', label: 'New Weekly Hub', meta: 'Template', run: () => this.$wire.createPageFromTemplate('weekly') },
+                { id: 'act-ai-synth', group: 'Groq AI', icon: '◎', label: 'Synthesize & Extract Key Concepts', meta: 'AI', run: () => this.$wire.synthesizeActivePage() },
+                { id: 'act-ai-links', group: 'Groq AI', icon: '⇄', label: 'Auto-Suggest Missing [[Wiki-Links]]', meta: 'AI', run: () => this.$wire.suggestMissingLinks() },
+                { id: 'act-ai-struct', group: 'Groq AI', icon: '≡', label: 'Structure Rough Notes', meta: 'AI', run: () => this.$wire.structureActiveNote() },
+                { id: 'act-ai-cards', group: 'Groq AI', icon: '▣', label: 'Generate Study Flashcards', meta: 'AI', run: () => this.$wire.generateStudyFlashcards() },
+                { id: 'act-ai-orphans', group: 'Groq AI', icon: '◌', label: 'Batch Orphan Rescue (Graph)', meta: 'AI', run: () => this.$wire.runBatchOrphanRescue() },
+                { id: 'act-export-zip', group: 'Export', icon: '↓', label: 'Export Entire Workspace (.zip)', meta: 'Markdown', run: () => { if (this.exportZipUrl) window.location.href = this.exportZipUrl; } },
+            ];
+
+            const all = [...pageItems, ...viewItems, ...actionItems];
+
+            if (q === '') {
+                return all.slice(0, 14);
+            }
+
+            return all
+                .filter((item) => item.label.toLowerCase().includes(q) || item.group.toLowerCase().includes(q) || item.meta.toLowerCase().includes(q))
+                .slice(0, 14);
+        },
+
+        onPaletteKeydown(event) {
+            const list = this.items;
+
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                this.closePalette();
+                return;
+            }
+
+            if (list.length === 0) {
+                return;
+            }
+
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                this.selectedIndex = (this.selectedIndex + 1) % list.length;
+                return;
+            }
+
+            if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                this.selectedIndex = (this.selectedIndex - 1 + list.length) % list.length;
+                return;
+            }
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                this.executeItem(list[this.selectedIndex]);
+            }
+        },
+
+        executeItem(item) {
+            if (!item) {
+                return;
+            }
+            this.closePalette();
+            item.run();
+        },
+    };
+}
+
+window.airelKnowledgeGraph = createAirelKnowledgeGraph;
+window.airelMarkdownEditor = createAirelMarkdownEditor;
+window.airelCommandPalette = createAirelCommandPalette;
+
+function registerAlpineComponents() {
+    if (!window.Alpine) {
+        return;
+    }
     window.Alpine.data('airelKnowledgeGraph', createAirelKnowledgeGraph);
-});
+    window.Alpine.data('airelMarkdownEditor', createAirelMarkdownEditor);
+    window.Alpine.data('airelCommandPalette', createAirelCommandPalette);
+}
+
+registerAlpineComponents();
+document.addEventListener('alpine:init', registerAlpineComponents);

@@ -244,6 +244,178 @@ PROMPT;
     }
 
     /**
+     * Rewrite and structure rough Markdown notes into a cleaner document while preserving [[Wiki-Links]].
+     *
+     * @return array{markdown: string, used_fallback: bool, message: ?string}
+     */
+    public function structureNote(Page $page): array
+    {
+        $workspace = $page->workspace;
+
+        $prompt = <<<PROMPT
+TASK: Rewrite and organize the note below into clean, structured Markdown placed inside the "answer" field.
+
+Instructions:
+- Keep the exact same language as the original note (e.g. Bahasa Indonesia stays Bahasa Indonesia, English stays English).
+- Preserve every existing [[Wiki-Link]] exactly as written.
+- Use clear ## headings, concise bullet points, and - [ ] task checkboxes for action items.
+- Do not invent facts that contradict the note; only clarify and structure what is there.
+
+Title: {$page->title}
+Category: {$page->category}
+
+Original Markdown:
+{$page->content}
+PROMPT;
+
+        try {
+            $response = VaultCopilotAgent::make($workspace, $page)
+                ->withTools([])
+                ->prompt($prompt);
+            $data = $response->toArray();
+
+            $markdown = trim((string) ($data['answer'] ?? ''));
+
+            if ($markdown === '') {
+                $markdown = $this->fallbackStructureNote($page);
+            }
+
+            return [
+                'markdown' => $markdown,
+                'used_fallback' => false,
+                'message' => 'Structured draft ready to review and apply.',
+            ];
+        } catch (Throwable $e) {
+            Log::warning('Groq note restructuring unavailable, using deterministic fallback.', [
+                'page_id' => $page->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'markdown' => $this->fallbackStructureNote($page),
+                'used_fallback' => true,
+                'message' => 'Groq is unreachable. Generated a local structured outline.',
+            ];
+        }
+    }
+
+    /**
+     * Generate 3 to 5 active-recall study flashcards from a note.
+     *
+     * @return array{cards: list<array{question: string, answer: string}>, used_fallback: bool, message: ?string}
+     */
+    public function generateFlashcards(Page $page): array
+    {
+        $workspace = $page->workspace;
+
+        $prompt = <<<PROMPT
+TASK: Generate 3 to 5 concise study flashcards (question and answer pairs) in the "flashcards" array based strictly on the note below.
+
+Instructions:
+- Write every question and answer in the exact same language as the note.
+- Focus on core concepts, decisions, formulas, or key takeaways.
+- Keep answers crisp (1 to 2 sentences each).
+
+Title: {$page->title}
+
+Note Content:
+{$page->content}
+PROMPT;
+
+        try {
+            $response = VaultCopilotAgent::make($workspace, $page)
+                ->withTools([])
+                ->prompt($prompt);
+            $data = $response->toArray();
+
+            $cards = $this->normalizeFlashcards($data['flashcards'] ?? []);
+
+            if ($cards === []) {
+                $cards = $this->fallbackFlashcards($page);
+            }
+
+            return [
+                'cards' => $cards,
+                'used_fallback' => false,
+                'message' => 'Generated '.count($cards).' study flashcards.',
+            ];
+        } catch (Throwable $e) {
+            Log::warning('Groq flashcard generation unavailable, using deterministic fallback.', [
+                'page_id' => $page->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $cards = $this->fallbackFlashcards($page);
+
+            return [
+                'cards' => $cards,
+                'used_fallback' => true,
+                'message' => 'Groq is unreachable. Generated local review flashcards.',
+            ];
+        }
+    }
+
+    /**
+     * Scan all orphan notes in the workspace and produce link proposals for batch rescue.
+     *
+     * @return array{
+     *     proposals: list<array{
+     *         orphan_id: int,
+     *         orphan_title: string,
+     *         orphan_icon: string,
+     *         suggestions: list<array{title: string, slug: string, reason: string}>
+     *     }>,
+     *     used_fallback: bool,
+     *     message: ?string
+     * }
+     */
+    public function rescueOrphans(Workspace $workspace): array
+    {
+        $orphans = Page::query()
+            ->inWorkspace($workspace)
+            ->orphans()
+            ->ordered()
+            ->limit(6)
+            ->get();
+
+        if ($orphans->isEmpty()) {
+            return [
+                'proposals' => [],
+                'used_fallback' => false,
+                'message' => 'Every note in this workspace is already connected.',
+            ];
+        }
+
+        $proposals = [];
+        $usedFallback = false;
+
+        foreach ($orphans as $orphan) {
+            $result = $this->suggestMissingLinks($orphan);
+
+            if ($result['used_fallback']) {
+                $usedFallback = true;
+            }
+
+            if ($result['suggestions'] !== []) {
+                $proposals[] = [
+                    'orphan_id' => $orphan->id,
+                    'orphan_title' => $orphan->title,
+                    'orphan_icon' => $orphan->icon ?: '📄',
+                    'suggestions' => array_slice($result['suggestions'], 0, 2),
+                ];
+            }
+        }
+
+        return [
+            'proposals' => $proposals,
+            'used_fallback' => $usedFallback,
+            'message' => count($proposals) > 0
+                ? 'Prepared link suggestions for '.count($proposals).' orphan note(s).'
+                : 'No candidate targets available to link orphan notes yet.',
+        ];
+    }
+
+    /**
      * Render inline [[Page Title]] citations inside an AI answer as clickable pill HTML.
      */
     public function renderAnswerWithCitations(Workspace $workspace, string $answer): string
@@ -588,5 +760,97 @@ PROMPT;
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * @return list<array{question: string, answer: string}>
+     */
+    private function normalizeFlashcards(mixed $raw): array
+    {
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $cards = [];
+
+        foreach ($raw as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $q = trim((string) ($item['question'] ?? ''));
+            $a = trim((string) ($item['answer'] ?? ''));
+
+            if ($q === '' || $a === '') {
+                continue;
+            }
+
+            $cards[] = [
+                'question' => Str::limit($q, 220),
+                'answer' => Str::limit($a, 340),
+            ];
+
+            if (count($cards) >= 5) {
+                break;
+            }
+        }
+
+        return $cards;
+    }
+
+    private function fallbackStructureNote(Page $page): string
+    {
+        $raw = trim((string) ($page->content ?? ''));
+
+        if ($raw === '') {
+            return "# {$page->title}\n\n## Overview\n\n- Capture main ideas here.\n\n## Action Items\n\n- [ ] Define next step";
+        }
+
+        $lines = collect(preg_split('/\R+/', $raw) ?: [])
+            ->map(fn (string $line): string => trim($line))
+            ->filter(fn (string $line): bool => $line !== '' && ! preg_match('/^#\s+/', $line))
+            ->values();
+
+        $bullets = $lines->map(function (string $line): string {
+            if (preg_match('/^(#{2,3}\s+|[-*+]\s+|\d+\.\s+)/', $line)) {
+                return $line;
+            }
+
+            return "- {$line}";
+        })->implode("\n");
+
+        return "# {$page->title}\n\n## Structured Notes\n\n{$bullets}\n\n## Next Steps\n\n- [ ] Review and link related notes";
+    }
+
+    /**
+     * @return list<array{question: string, answer: string}>
+     */
+    private function fallbackFlashcards(Page $page): array
+    {
+        $cards = [];
+        $content = (string) ($page->content ?? '');
+
+        if (preg_match_all('/^##\s+(.+)\R+([^\r\n#]+)/mu', $content, $sections, PREG_SET_ORDER)) {
+            foreach (array_slice($sections, 0, 4) as $section) {
+                $heading = trim($section[1]);
+                $detail = trim((string) preg_replace('/^[-*+]\s+(\[[ xX]\]\s+)?/', '', trim($section[2])));
+
+                if ($heading !== '' && $detail !== '') {
+                    $cards[] = [
+                        'question' => "What is covered under \"{$heading}\" in {$page->title}?",
+                        'answer' => Str::limit($detail, 240),
+                    ];
+                }
+            }
+        }
+
+        if ($cards === []) {
+            $cards[] = [
+                'question' => "What is the primary focus of {$page->title}?",
+                'answer' => $this->fallbackSummary($page),
+            ];
+        }
+
+        return $cards;
     }
 }

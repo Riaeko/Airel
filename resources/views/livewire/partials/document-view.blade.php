@@ -20,9 +20,9 @@
         $attachedTagIds = $page->tags->pluck('id')->all();
     @endphp
 
-    <article class="mx-auto max-w-[980px] px-6 py-8 lg:px-10">
+    <article wire:key="active-page-{{ $page->id }}" class="mx-auto max-w-[980px] px-6 py-8 lg:px-10">
         {{-- Page Icon + Editable Large Title --}}
-        <div class="flex items-start gap-3">
+        <div class="flex flex-wrap items-start gap-3">
             <div class="relative pt-1">
                 <label for="page-icon-select" class="sr-only">Page icon</label>
                 <select
@@ -43,11 +43,11 @@
                     type="text"
                     wire:model.live.debounce.400ms="pageTitle"
                     placeholder="Untitled Note"
-                    class="w-full border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight text-[#111111] placeholder:text-[#71717A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:rounded"
+                    class="w-full border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight text-[#111111] placeholder:text-[#71717A] focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-[#111111]"
                 >
             </div>
 
-            <div class="flex shrink-0 items-center gap-1 pt-1">
+            <div class="flex shrink-0 flex-wrap items-center gap-1 pt-1">
                 <button
                     type="button"
                     wire:click="togglePin({{ $page->id }})"
@@ -62,11 +62,16 @@
                 >
                     + Sub-Page
                 </button>
+                <a
+                    href="{{ route('page.export', [$workspace, $page]) }}"
+                    class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                >
+                    Export .md
+                </a>
                 <button
                     type="button"
-                    wire:click="deletePage({{ $page->id }})"
-                    wire:confirm="Delete '{{ $page->title }}' and its outgoing links?"
-                    aria-label="Delete page"
+                    wire:click="requestDeletePage({{ $page->id }})"
+                    aria-label="Delete {{ $page->title }}"
                     class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
                 >
                     Delete
@@ -77,7 +82,6 @@
         {{-- Notion-Style Inline Property Bar --}}
         <section aria-label="Page properties" class="mt-6 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] px-4 py-3">
             <dl class="grid grid-cols-1 gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2">
-                {{-- Status --}}
                 <div class="flex items-center gap-3">
                     <dt class="w-24 shrink-0 text-[#71717A]">Status</dt>
                     <dd class="flex-1">
@@ -94,7 +98,6 @@
                     </dd>
                 </div>
 
-                {{-- Category --}}
                 <div class="flex items-center gap-3">
                     <dt class="w-24 shrink-0 text-[#71717A]">Category</dt>
                     <dd class="flex-1">
@@ -111,7 +114,6 @@
                     </dd>
                 </div>
 
-                {{-- Outgoing & Incoming Link Counters --}}
                 <div class="flex items-center gap-3">
                     <dt class="w-24 shrink-0 text-[#71717A]">Connections</dt>
                     <dd class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
@@ -129,7 +131,6 @@
                     </dd>
                 </div>
 
-                {{-- Last Edited --}}
                 <div class="flex items-center gap-3">
                     <dt class="w-24 shrink-0 text-[#71717A]">Updated</dt>
                     <dd class="font-mono text-[11px] text-[#52525B]">
@@ -137,8 +138,7 @@
                     </dd>
                 </div>
 
-                {{-- Tags --}}
-                <div class="flex items-start gap-3 sm:col-span-2 pt-1 border-t border-[#EBEBEA]">
+                <div class="flex items-start gap-3 border-t border-[#EBEBEA] pt-1 sm:col-span-2">
                     <dt class="w-24 shrink-0 pt-1 text-[#71717A]">Tags</dt>
                     <dd class="flex flex-1 flex-wrap items-center gap-1.5">
                         @foreach ($this->workspaceTags as $tag)
@@ -169,24 +169,106 @@
             </dl>
         </section>
 
-        {{-- Markdown Editor & Live [[Wiki-Link]] Preview --}}
+        {{-- Markdown Editor with Toolbar + [[ Autocomplete & Interactive Live Preview --}}
         <section aria-label="Document editor" class="mt-6">
             <div class="grid gap-6 {{ $editorTab === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1' }}">
                 @if ($editorTab !== 'preview')
-                    <div class="flex flex-col">
-                        <div class="mb-2 flex items-center justify-between">
+                    <div
+                        x-data="airelMarkdownEditor(@js($this->workspacePageDirectory))"
+                        @page-directory-updated.window="syncPages($event.detail.pages)"
+                        class="relative flex flex-col"
+                    >
+                        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                             <label for="markdown-editor" class="font-mono text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
                                 Markdown Source
                             </label>
-                            <span class="font-mono text-[11px] text-[#71717A]">Use [[Page Title]] to link</span>
+                            <div class="flex items-center gap-1" role="toolbar" aria-label="Markdown formatting">
+                                <button
+                                    type="button"
+                                    @click="insertLinePrefix('## ')"
+                                    title="Insert heading"
+                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                >H2</button>
+                                <button
+                                    type="button"
+                                    @click="wrapSelection('**', '**', 'bold text')"
+                                    title="Bold text"
+                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                >B</button>
+                                <button
+                                    type="button"
+                                    @click="wrapSelection('`', '`', 'code')"
+                                    title="Inline code"
+                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                >&lt;/&gt;</button>
+                                <button
+                                    type="button"
+                                    @click="insertLinePrefix('- [ ] ')"
+                                    title="Insert task checkbox"
+                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                >Task</button>
+                                <button
+                                    type="button"
+                                    @click="triggerWikiLink()"
+                                    title="Insert wiki-link"
+                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
+                                >[[Link]]</button>
+                            </div>
                         </div>
+
                         <textarea
                             id="markdown-editor"
+                            x-ref="editor"
                             wire:model.live.debounce.400ms="pageContent"
+                            @input="checkAutocomplete()"
+                            @keyup="checkAutocomplete()"
+                            @click="checkAutocomplete()"
+                            @keydown="onEditorKeydown($event)"
                             rows="18"
-                            placeholder="Write Markdown notes here. Reference other notes using [[Page Title]]..."
+                            placeholder="Write Markdown notes here. Type [[ to autocomplete links to any page..."
                             class="min-h-[420px] w-full resize-y rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-4 font-mono text-[13px] leading-relaxed text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111] focus:bg-[#FFFFFF]"
                         ></textarea>
+
+                        {{-- Live [[Wiki-Link]] Autocomplete Popup --}}
+                        <div
+                            x-show="acOpen"
+                            x-cloak
+                            @click.outside="acOpen = false"
+                            role="listbox"
+                            aria-label="Wiki-link suggestions"
+                            class="mt-1.5 overflow-hidden rounded-lg border border-[#EBEBEA] bg-[#FFFFFF]"
+                        >
+                            <div class="flex items-center justify-between border-b border-[#EBEBEA] bg-[#FBFBFA] px-3 py-1.5 font-mono text-[10px] text-[#71717A]">
+                                <span>Insert [[Wiki-Link]]</span>
+                                <span>↑↓ Select · Enter Insert · Esc Close</span>
+                            </div>
+
+                            <template x-if="acMatches.length === 0">
+                                <p class="px-3 py-2.5 text-xs text-[#71717A]">
+                                    No existing note matches "<span class="font-medium text-[#111111]" x-text="acQuery"></span>". Close brackets ]] to create a new link pill.
+                                </p>
+                            </template>
+
+                            <ul class="max-h-48 overflow-y-auto p-1">
+                                <template x-for="(match, idx) in acMatches" :key="match.id">
+                                    <li>
+                                        <button
+                                            type="button"
+                                            @mousedown.prevent="pickAutocomplete(match.title)"
+                                            @mouseenter="acIndex = idx"
+                                            :class="acIndex === idx ? 'bg-[#F4F4F5] text-[#111111]' : 'text-[#52525B] hover:bg-[#FBFBFA]'"
+                                            class="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition"
+                                        >
+                                            <span class="flex min-w-0 items-center gap-1.5">
+                                                <span aria-hidden="true" x-text="match.icon"></span>
+                                                <span class="truncate font-medium text-[#111111]" x-text="match.title"></span>
+                                            </span>
+                                            <span class="shrink-0 font-mono text-[10px] text-[#71717A]" x-text="match.category"></span>
+                                        </button>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
                     </div>
                 @endif
 
@@ -196,11 +278,14 @@
                             <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
                                 Live Preview
                             </span>
-                            <span class="font-mono text-[11px] text-[#71717A]">Click pills to open or create</span>
+                            <span class="font-mono text-[11px] text-[#71717A]">Click pills or checkboxes</span>
                         </div>
-                        <div class="airel-prose min-h-[420px] rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] p-5 text-sm leading-7 text-[#111111]">
+                        <div
+                            @change="const cb = $event.target.closest('[data-task-index]'); if (cb) { $wire.toggleTaskCheckbox(Number(cb.dataset.taskIndex)); }"
+                            class="airel-prose min-h-[420px] rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] p-5 text-sm leading-7 text-[#111111]"
+                        >
                             @if (trim($pageContent) === '')
-                                <p class="text-sm text-[#71717A]">Start writing in the Markdown editor to preview formatted text and interactive wiki-links.</p>
+                                <p class="text-sm text-[#71717A]">Start writing in the Markdown editor to preview formatted text, checklists, and interactive wiki-links.</p>
                             @else
                                 {!! $this->renderedPreviewHtml !!}
                             @endif

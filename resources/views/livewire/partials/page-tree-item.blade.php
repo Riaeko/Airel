@@ -4,7 +4,7 @@
     $indentPx = min($depth * 14, 42);
 @endphp
 
-<li role="treeitem" aria-selected="{{ $isSelected ? 'true' : 'false' }}">
+<li wire:key="tree-page-{{ $node->id }}" role="treeitem" aria-selected="{{ $isSelected ? 'true' : 'false' }}">
     <div
         style="padding-left: {{ $indentPx + 8 }}px"
         class="group flex items-center justify-between gap-1 rounded-md py-1 pr-1.5 transition {{ $isSelected ? 'bg-[#EBEBEA] text-[#111111]' : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]' }}"
@@ -42,6 +42,15 @@
                 class="flex h-5 w-5 items-center justify-center rounded text-xs text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]"
             >
                 <span aria-hidden="true">+</span>
+            </button>
+            <button
+                type="button"
+                wire:click="requestDeletePage({{ $node->id }})"
+                aria-label="Delete {{ $node->title }}"
+                title="Delete page"
+                class="flex h-5 w-5 items-center justify-center rounded text-[11px] text-[#71717A] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+            >
+                <span aria-hidden="true">×</span>
             </button>
         </div>
     </div>

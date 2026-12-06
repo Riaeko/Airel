@@ -2,10 +2,12 @@
     x-data="{
         mobileNavOpen: false,
         mobileAiOpen: false,
+        templateMenuOpen: false,
         handleKeydown(event) {
             if (event.key === 'Escape') {
                 this.mobileNavOpen = false;
                 this.mobileAiOpen = false;
+                this.templateMenuOpen = false;
                 return;
             }
             const tag = document.activeElement?.tagName;
@@ -59,7 +61,7 @@
         {{-- Brand & Workspace Switcher --}}
         <div class="border-b border-[#EBEBEA] px-4 py-3.5">
             <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
+                <div class="flex min-w-0 items-center gap-2.5">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#111111] font-mono text-xs font-semibold text-[#FFFFFF]" aria-hidden="true">A</span>
                     <span class="truncate text-sm font-semibold tracking-tight text-[#111111]">Airel</span>
                 </div>
@@ -127,8 +129,8 @@
             @endif
         </div>
 
-        {{-- Quick Search (/ shortcut) --}}
-        <div class="px-3 pt-3">
+        {{-- Quick Search (/ shortcut) + Command Palette & Daily Note --}}
+        <div class="space-y-2 px-3 pt-3">
             <label for="quick-search-input" class="sr-only">Search pages in workspace</label>
             <div class="relative flex items-center">
                 <input
@@ -140,6 +142,26 @@
                     class="w-full rounded-md border border-[#EBEBEA] bg-[#FFFFFF] py-1.5 pl-2.5 pr-8 text-xs text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111]"
                 >
                 <kbd class="pointer-events-none absolute right-2 rounded border border-[#EBEBEA] bg-[#FBFBFA] px-1 py-0.5 font-mono text-[10px] text-[#71717A]">/</kbd>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+                <button
+                    type="button"
+                    wire:click="openOrCreateDailyNote"
+                    @click="mobileNavOpen = false"
+                    class="flex items-center justify-center gap-1 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
+                >
+                    <span aria-hidden="true">📅</span>
+                    <span>Today's Note</span>
+                </button>
+                <button
+                    type="button"
+                    @click="$dispatch('open-command-palette'); mobileNavOpen = false"
+                    class="flex items-center justify-center gap-1.5 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                >
+                    <span>Commands</span>
+                    <kbd class="font-mono text-[9px] text-[#71717A]">^K</kbd>
+                </button>
             </div>
         </div>
 
@@ -173,19 +195,54 @@
             </div>
         </nav>
 
-        {{-- Nested Page Tree --}}
-        <div class="mt-4 flex flex-1 flex-col overflow-hidden border-t border-[#EBEBEA]">
-            <div class="flex items-center justify-between px-4 py-2.5">
+        {{-- Nested Page Tree + Templates --}}
+        <div class="mt-3 flex flex-1 flex-col overflow-hidden border-t border-[#EBEBEA]">
+            <div class="relative flex items-center justify-between px-4 py-2.5">
                 <span class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
                     Pages ({{ $this->workspaceStats['pages'] }})
                 </span>
-                <button
-                    type="button"
-                    wire:click="createPage"
-                    class="rounded px-2 py-1 text-[11px] font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+                <div class="flex items-center gap-1">
+                    <button
+                        type="button"
+                        wire:click="createPage"
+                        class="rounded px-2 py-1 text-[11px] font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+                    >
+                        + New
+                    </button>
+                    <button
+                        type="button"
+                        @click="templateMenuOpen = !templateMenuOpen"
+                        aria-label="Create note from template"
+                        title="Create from template"
+                        class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                    >
+                        Tpl
+                    </button>
+                </div>
+
+                {{-- Template Chooser Popover --}}
+                <div
+                    x-show="templateMenuOpen"
+                    x-cloak
+                    @click.outside="templateMenuOpen = false"
+                    class="absolute right-3 top-10 z-30 w-56 rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] p-1.5"
                 >
-                    + New Page
-                </button>
+                    <p class="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">Note Templates</p>
+                    @foreach ($this->templates as $tpl)
+                        <button
+                            type="button"
+                            wire:click="createPageFromTemplate('{{ $tpl['key'] }}')"
+                            @click="templateMenuOpen = false; mobileNavOpen = false"
+                            class="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition hover:bg-[#F4F4F5]"
+                        >
+                            <span class="pt-0.5 text-xs" aria-hidden="true">{{ $tpl['icon'] }}</span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-xs font-medium text-[#111111]">{{ $tpl['label'] }}</span>
+                                <span class="block truncate text-[10px] text-[#71717A]">{{ $tpl['description'] }}</span>
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
             </div>
 
             <div class="flex-1 overflow-y-auto px-2 pb-4">
@@ -222,6 +279,39 @@
                         @endforeach
                     </ul>
                 @endif
+            </div>
+        </div>
+
+        {{-- Markdown Portability Bar (Import .md / Export .zip) --}}
+        <div class="border-t border-[#EBEBEA] px-3 py-2">
+            @if ($importNotice)
+                <p class="mb-1.5 rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[10px] text-[#52525B]" role="status">
+                    {{ $importNotice }}
+                </p>
+            @endif
+            <div class="grid grid-cols-2 gap-1.5">
+                <label
+                    for="markdown-import-input"
+                    class="flex items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                >
+                    <span wire:loading.remove wire:target="importFiles">Import .md</span>
+                    <span wire:loading wire:target="importFiles">Importing...</span>
+                    <input
+                        id="markdown-import-input"
+                        type="file"
+                        wire:model="importFiles"
+                        accept=".md,.markdown,.txt"
+                        multiple
+                        class="sr-only"
+                    >
+                </label>
+
+                <a
+                    href="{{ route('workspace.export', $workspace) }}"
+                    class="flex items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                >
+                    Export .zip
+                </a>
             </div>
         </div>
 
@@ -286,7 +376,7 @@
                             <button
                                 type="button"
                                 wire:click="setEditorTab('{{ $tabKey }}')"
-                                class="rounded px-2 py-1 text-[11px] font-medium transition {{ $editorTab === $tabKey ? 'bg-[#FFFFFF] text-[#111111] border border-[#EBEBEA]' : 'text-[#52525B] hover:text-[#111111]' }}"
+                                class="rounded px-2 py-1 text-[11px] font-medium transition {{ $editorTab === $tabKey ? 'border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111]' : 'text-[#52525B] hover:text-[#111111]' }}"
                             >{{ $tabLabel }}</button>
                         @endforeach
                     </div>
@@ -323,4 +413,44 @@
     >
         @include('livewire.partials.ai-sidebar')
     </aside>
+
+    {{-- Global Ctrl+K Command Palette --}}
+    @include('livewire.partials.command-palette')
+
+    {{-- Minimalist Delete Confirmation Dialog --}}
+    @if ($confirmingDeletePageId !== null)
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-page-modal-title"
+            @keydown.escape.window="$wire.cancelDeletePage()"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/25 px-4"
+            wire:click.self="cancelDeletePage"
+        >
+            <div class="w-full max-w-[400px] rounded-xl border border-[#EBEBEA] bg-[#FFFFFF] p-6">
+                <h2 id="delete-page-modal-title" class="text-sm font-semibold text-[#111111]">
+                    Delete "{{ $confirmingDeletePageTitle }}"?
+                </h2>
+                <p class="mt-2 text-xs leading-relaxed text-[#52525B]">
+                    This permanently removes the note, its cached AI insights, and its graph links. Any nested sub-pages will be kept as top-level notes.
+                </p>
+                <div class="mt-5 flex items-center justify-end gap-2">
+                    <button
+                        type="button"
+                        wire:click="cancelDeletePage"
+                        class="min-h-[38px] rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="confirmDeletePage"
+                        class="min-h-[38px] rounded-lg bg-[#B91C1C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#991B1B]"
+                    >
+                        Delete Page
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

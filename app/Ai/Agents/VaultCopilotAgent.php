@@ -86,7 +86,14 @@ PROMPT;
                 ->description('Up to 4 existing workspace pages that should be linked from this note.')
                 ->required(),
             'answer' => $schema->string()
-                ->description('Direct answer to the user question in Ask Your Vault mode with [[Page Title]] citations, or empty string during note synthesis.')
+                ->description('Direct answer for Ask Your Vault, rewritten Markdown when structuring rough notes, or empty string during synthesis.')
+                ->required(),
+            'flashcards' => $schema->array()
+                ->items($schema->object([
+                    'question' => $schema->string()->required(),
+                    'answer' => $schema->string()->required(),
+                ]))
+                ->description('3 to 5 Q&A study flashcards when requested, or empty array otherwise.')
                 ->required(),
         ];
     }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\VaultExportController;
 use App\Livewire\WorkspaceShell;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -23,4 +24,6 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/workspace/{workspace:slug?}', WorkspaceShell::class)->name('workspace');
+    Route::get('/workspace/{workspace:slug}/export-zip', [VaultExportController::class, 'exportWorkspace'])->name('workspace.export');
+    Route::get('/workspace/{workspace:slug}/pages/{page}/export-md', [VaultExportController::class, 'exportPage'])->name('page.export');
 });

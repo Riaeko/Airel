@@ -7,6 +7,9 @@ use App\Models\Page;
 use App\Models\Tag;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\MarkdownPortabilityService;
+use App\Services\PageTemplateService;
+use App\Services\VaultChatStore;
 use App\Services\VaultCopilotService;
 use App\Services\WikiLinkSyncService;
 use Illuminate\Support\Collection;
@@ -16,10 +19,14 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 class WorkspaceShell extends Component
 {
+    use WithFileUploads;
+
     public Workspace $workspace;
 
     public ?int $activePageId = null;
@@ -72,6 +79,32 @@ class WorkspaceShell extends Component
 
     public bool $aiNoticeIsWarning = false;
 
+    public ?string $structuredDraft = null;
+
+    /** @var list<array{question: string, answer: string}> */
+    public array $flashcards = [];
+
+    /**
+     * @var list<array{
+     *     orphan_id: int,
+     *     orphan_title: string,
+     *     orphan_icon: string,
+     *     suggestions: list<array{title: string, slug: string, reason: string}>
+     * }>
+     */
+    public array $orphanRescueProposals = [];
+
+    public ?string $graphNotice = null;
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $importFiles = [];
+
+    public ?string $importNotice = null;
+
+    public ?int $confirmingDeletePageId = null;
+
+    public string $confirmingDeletePageTitle = '';
+
     /** @var list<string> */
     public array $availableCategories = [
         'Engineering',
@@ -79,12 +112,13 @@ class WorkspaceShell extends Component
         'Database',
         'Research',
         'Presentation',
+        'Daily',
         'General',
     ];
 
     /** @var list<string> */
     public array $availableIcons = [
-        '📄', '🏗️', '🤖', '🧠', '🗄️', '🕸️', '⚡', '🎯', '🔬', '📝', '📌', '📐',
+        '📄', '🏗️', '🤖', '🧠', '🗄️', '🕸️', '⚡', '🎯', '🔬', '📝', '📅', '🗓️', '📘', '🧭',
     ];
 
     public function mount(?Workspace $workspace = null): void
@@ -117,6 +151,8 @@ class WorkspaceShell extends Component
         if ($initialPage instanceof Page) {
             $this->loadActivePage($initialPage);
         }
+
+        $this->loadPersistedChat();
     }
 
     public function updatedPageSlug(?string $slug): void
@@ -133,6 +169,8 @@ class WorkspaceShell extends Component
         if ($page instanceof Page && $page->id !== $this->activePageId) {
             $this->loadActivePage($page);
             $this->aiNotice = null;
+            $this->structuredDraft = null;
+            $this->flashcards = [];
             unset($this->activePage, $this->renderedPreviewHtml);
         }
     }
@@ -192,6 +230,38 @@ class WorkspaceShell extends Component
         }
 
         return $query->root()->ordered()->get();
+    }
+
+    /**
+     * Compact list of all workspace pages for [[ autocomplete and Ctrl+K command palette.
+     *
+     * @return list<array{id: int, title: string, slug: string, icon: string, category: string}>
+     */
+    #[Computed]
+    public function workspacePageDirectory(): array
+    {
+        return Page::query()
+            ->inWorkspace($this->workspace)
+            ->ordered()
+            ->get(['id', 'title', 'slug', 'icon', 'category'])
+            ->map(fn (Page $page): array => [
+                'id' => $page->id,
+                'title' => $page->title,
+                'slug' => $page->slug,
+                'icon' => $page->icon ?: '📄',
+                'category' => $page->category ?: 'General',
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<array{key: string, label: string, description: string, icon: string, category: string}>
+     */
+    #[Computed]
+    public function templates(): array
+    {
+        return app(PageTemplateService::class)->catalog();
     }
 
     #[Computed]
@@ -266,8 +336,12 @@ class WorkspaceShell extends Component
         $this->filterCategory = '';
         $this->filterTag = '';
         $this->filterStatus = '';
-        $this->chatHistory = [];
         $this->aiNotice = null;
+        $this->structuredDraft = null;
+        $this->flashcards = [];
+        $this->orphanRescueProposals = [];
+        $this->graphNotice = null;
+        $this->importNotice = null;
 
         $firstPage = $this->workspace->pages()->ordered()->first();
 
@@ -277,6 +351,7 @@ class WorkspaceShell extends Component
             $this->resetActivePageState();
         }
 
+        $this->loadPersistedChat();
         $this->flushComputedAndNotifyGraph();
     }
 
@@ -308,6 +383,9 @@ class WorkspaceShell extends Component
         $this->showNewWorkspaceForm = false;
         $this->workspace = $workspace;
         $this->chatHistory = [];
+        $this->structuredDraft = null;
+        $this->flashcards = [];
+        $this->orphanRescueProposals = [];
         $this->loadActivePage($starter);
         $this->flushComputedAndNotifyGraph();
     }
@@ -352,6 +430,8 @@ class WorkspaceShell extends Component
         $this->loadActivePage($page);
         $this->viewMode = 'document';
         $this->aiNotice = null;
+        $this->structuredDraft = null;
+        $this->flashcards = [];
         unset($this->activePage, $this->renderedPreviewHtml);
     }
 
@@ -369,6 +449,11 @@ class WorkspaceShell extends Component
 
     public function createPage(?int $parentId = null, ?string $title = null): void
     {
+        $this->createPageFromTemplate('blank', $parentId, $title);
+    }
+
+    public function createPageFromTemplate(string $templateKey, ?int $parentId = null, ?string $title = null): void
+    {
         if ($parentId !== null) {
             $parentExists = Page::query()
                 ->inWorkspace($this->workspace)
@@ -380,29 +465,104 @@ class WorkspaceShell extends Component
             }
         }
 
-        $resolvedTitle = trim((string) $title) !== '' ? trim((string) $title) : 'Untitled Note';
+        $built = app(PageTemplateService::class)->build($templateKey, $title);
         $count = Page::query()->inWorkspace($this->workspace)->count();
 
-        $angle = ($count * 1.15);
+        $angle = $count * 1.15;
         $graphX = (int) round(460 + cos($angle) * (140 + ($count % 3) * 55));
         $graphY = (int) round(290 + sin($angle) * (110 + ($count % 2) * 55));
 
         $page = Page::query()->create([
             'workspace_id' => $this->workspace->id,
             'parent_id' => $parentId,
-            'title' => $resolvedTitle,
-            'icon' => '📄',
+            'title' => $built['title'],
+            'icon' => $built['icon'],
             'status' => PageStatus::Draft,
-            'category' => 'General',
+            'category' => $built['category'],
             'is_pinned' => false,
             'position' => $count + 1,
             'graph_x' => max(80, min(860, $graphX)),
             'graph_y' => max(70, min(520, $graphY)),
-            'content' => "# {$resolvedTitle}\n\n",
+            'content' => $built['content'],
         ]);
+
+        app(WikiLinkSyncService::class)->syncLinksForPage($page);
 
         $this->loadActivePage($page);
         $this->viewMode = 'document';
+        $this->structuredDraft = null;
+        $this->flashcards = [];
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function openOrCreateDailyNote(): void
+    {
+        $todayTitle = now()->format('Y-m-d');
+
+        $existing = Page::query()
+            ->inWorkspace($this->workspace)
+            ->where('title', $todayTitle)
+            ->first();
+
+        if ($existing instanceof Page) {
+            $this->selectPage($existing->id);
+
+            return;
+        }
+
+        $this->createPageFromTemplate('daily', null, $todayTitle);
+    }
+
+    public function updatedImportFiles(): void
+    {
+        if ($this->importFiles === []) {
+            return;
+        }
+
+        $this->validate([
+            'importFiles.*' => ['file', 'max:2048'],
+        ]);
+
+        $portability = app(MarkdownPortabilityService::class);
+        $syncService = app(WikiLinkSyncService::class);
+        $imported = [];
+
+        foreach ($this->importFiles as $file) {
+            $extension = strtolower($file->getClientOriginalExtension());
+
+            if (! in_array($extension, ['md', 'markdown', 'txt'], true)) {
+                continue;
+            }
+
+            $raw = $file->get();
+            if (! is_string($raw)) {
+                continue;
+            }
+
+            $imported[] = $portability->importMarkdownContent(
+                $this->workspace,
+                $file->getClientOriginalName(),
+                $raw,
+            );
+        }
+
+        $this->importFiles = [];
+
+        if ($imported === []) {
+            $this->importNotice = 'Please upload .md or .txt Markdown files.';
+
+            return;
+        }
+
+        // Re-sync links across workspace so imported notes cross-link immediately.
+        Page::query()
+            ->inWorkspace($this->workspace)
+            ->get()
+            ->each(fn (Page $note) => $syncService->syncLinksForPage($note));
+
+        $this->loadActivePage($imported[0]->fresh());
+        $this->viewMode = 'document';
+        $this->importNotice = 'Imported '.count($imported).' Markdown note(s).';
         $this->flushComputedAndNotifyGraph();
     }
 
@@ -428,7 +588,6 @@ class WorkspaceShell extends Component
         $originPage = $this->activePage;
         $this->createPage(null, $cleanTitle);
 
-        // Re-sync the originating page (and any other note referencing this title) so the new bidirectional link activates immediately.
         $syncService = app(WikiLinkSyncService::class);
 
         if ($originPage instanceof Page) {
@@ -456,6 +615,43 @@ class WorkspaceShell extends Component
         $this->flushComputedAndNotifyGraph();
     }
 
+    public function requestDeletePage(?int $pageId = null): void
+    {
+        $targetId = $pageId ?? $this->activePageId;
+
+        if ($targetId === null) {
+            return;
+        }
+
+        $page = Page::query()->inWorkspace($this->workspace)->find($targetId);
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $this->confirmingDeletePageId = $page->id;
+        $this->confirmingDeletePageTitle = $page->title;
+    }
+
+    public function cancelDeletePage(): void
+    {
+        $this->confirmingDeletePageId = null;
+        $this->confirmingDeletePageTitle = '';
+    }
+
+    public function confirmDeletePage(): void
+    {
+        if ($this->confirmingDeletePageId === null) {
+            return;
+        }
+
+        $targetId = $this->confirmingDeletePageId;
+        $this->confirmingDeletePageId = null;
+        $this->confirmingDeletePageTitle = '';
+
+        $this->deletePage($targetId);
+    }
+
     public function deletePage(int $pageId): void
     {
         $page = Page::query()->inWorkspace($this->workspace)->find($pageId);
@@ -477,6 +673,9 @@ class WorkspaceShell extends Component
             }
         }
 
+        $this->aiNotice = null;
+        $this->structuredDraft = null;
+        $this->flashcards = [];
         $this->flushComputedAndNotifyGraph();
     }
 
@@ -496,7 +695,6 @@ class WorkspaceShell extends Component
         ]);
         $this->pageSlug = $newSlug;
 
-        // Re-sync workspace links so renamed pages reconnect accurately.
         $syncService = app(WikiLinkSyncService::class);
         Page::query()
             ->inWorkspace($this->workspace)
@@ -518,6 +716,27 @@ class WorkspaceShell extends Component
         $page->update(['content' => $value]);
         app(WikiLinkSyncService::class)->syncLinksForPage($page);
 
+        $this->saveIndicator = 'Saved '.now()->format('H:i');
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function toggleTaskCheckbox(int $taskIndex): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $syncService = app(WikiLinkSyncService::class);
+        $updated = $syncService->toggleTaskAtIndex((string) ($page->content ?? ''), $taskIndex);
+
+        if ($updated === (string) $page->content) {
+            return;
+        }
+
+        $page->update(['content' => $updated]);
+        $this->pageContent = $updated;
         $this->saveIndicator = 'Saved '.now()->format('H:i');
         $this->flushComputedAndNotifyGraph();
     }
@@ -686,6 +905,176 @@ class WorkspaceShell extends Component
         unset($this->activePage);
     }
 
+    public function structureActiveNote(): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page) {
+            $this->aiNotice = 'Select a note first to structure its content.';
+            $this->aiNoticeIsWarning = true;
+
+            return;
+        }
+
+        $result = app(VaultCopilotService::class)->structureNote($page);
+
+        $this->structuredDraft = $result['markdown'];
+        $this->aiNotice = $result['message'];
+        $this->aiNoticeIsWarning = $result['used_fallback'];
+    }
+
+    public function applyStructuredDraft(string $mode = 'replace'): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page || blank($this->structuredDraft)) {
+            return;
+        }
+
+        $updated = $mode === 'append'
+            ? rtrim((string) $page->content)."\n\n".$this->structuredDraft
+            : $this->structuredDraft;
+
+        $page->update(['content' => $updated]);
+        $this->pageContent = $updated;
+        $this->structuredDraft = null;
+
+        app(WikiLinkSyncService::class)->syncLinksForPage($page);
+
+        $this->saveIndicator = 'Structured '.now()->format('H:i');
+        $this->aiNotice = 'Applied structured Markdown to your note.';
+        $this->aiNoticeIsWarning = false;
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function dismissStructuredDraft(): void
+    {
+        $this->structuredDraft = null;
+    }
+
+    public function generateStudyFlashcards(): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page) {
+            $this->aiNotice = 'Select a note first to generate flashcards.';
+            $this->aiNoticeIsWarning = true;
+
+            return;
+        }
+
+        $result = app(VaultCopilotService::class)->generateFlashcards($page);
+
+        $this->flashcards = $result['cards'];
+        $this->aiNotice = $result['message'];
+        $this->aiNoticeIsWarning = $result['used_fallback'];
+    }
+
+    public function appendFlashcardsToNote(): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page || $this->flashcards === []) {
+            return;
+        }
+
+        $lines = ["\n\n## Study Flashcards"];
+
+        foreach ($this->flashcards as $index => $card) {
+            $num = $index + 1;
+            $lines[] = "\n**Q{$num}: {$card['question']}**\n{$card['answer']}";
+        }
+
+        $updated = rtrim((string) $page->content).implode("\n", $lines);
+        $page->update(['content' => $updated]);
+        $this->pageContent = $updated;
+
+        app(WikiLinkSyncService::class)->syncLinksForPage($page);
+
+        $this->saveIndicator = 'Saved '.now()->format('H:i');
+        $this->aiNotice = 'Appended '.count($this->flashcards).' flashcards to the note.';
+        $this->aiNoticeIsWarning = false;
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function dismissFlashcards(): void
+    {
+        $this->flashcards = [];
+    }
+
+    public function runBatchOrphanRescue(): void
+    {
+        $result = app(VaultCopilotService::class)->rescueOrphans($this->workspace);
+
+        $this->orphanRescueProposals = $result['proposals'];
+        $this->graphNotice = $result['message'];
+        $this->viewMode = 'graph';
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function linkOrphanPage(int $orphanId, string $targetTitle): void
+    {
+        $orphan = Page::query()->inWorkspace($this->workspace)->find($orphanId);
+        $cleanTitle = trim($targetTitle);
+
+        if (! $orphan instanceof Page || $cleanTitle === '') {
+            return;
+        }
+
+        $this->appendWikiLinkToPage($orphan, $cleanTitle);
+
+        if ($this->activePageId === $orphan->id) {
+            $this->pageContent = (string) $orphan->fresh()->content;
+        }
+
+        $this->orphanRescueProposals = collect($this->orphanRescueProposals)
+            ->reject(fn (array $proposal): bool => $proposal['orphan_id'] === $orphanId)
+            ->values()
+            ->all();
+
+        $this->graphNotice = "Connected {$orphan->title} to [[{$cleanTitle}]].";
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function linkAllOrphans(): void
+    {
+        $linkedCount = 0;
+
+        foreach ($this->orphanRescueProposals as $proposal) {
+            $topSuggestion = $proposal['suggestions'][0] ?? null;
+
+            if (! is_array($topSuggestion)) {
+                continue;
+            }
+
+            $orphan = Page::query()->inWorkspace($this->workspace)->find($proposal['orphan_id']);
+
+            if (! $orphan instanceof Page) {
+                continue;
+            }
+
+            $this->appendWikiLinkToPage($orphan, $topSuggestion['title']);
+            $linkedCount++;
+
+            if ($this->activePageId === $orphan->id) {
+                $this->pageContent = (string) $orphan->fresh()->content;
+            }
+        }
+
+        $this->orphanRescueProposals = [];
+        $this->graphNotice = $linkedCount > 0
+            ? "Connected {$linkedCount} orphan note(s) into your Knowledge Graph."
+            : 'No orphan notes were updated.';
+
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function dismissOrphanRescue(): void
+    {
+        $this->orphanRescueProposals = [];
+        $this->graphNotice = null;
+    }
+
     public function insertSuggestedLink(string $targetTitle): void
     {
         $page = $this->activePage;
@@ -695,20 +1084,8 @@ class WorkspaceShell extends Component
             return;
         }
 
-        $wikiToken = "[[{$cleanTitle}]]";
-        $current = rtrim((string) $page->content);
-
-        if (! str_contains(mb_strtolower($current, 'UTF-8'), mb_strtolower($wikiToken, 'UTF-8'))) {
-            $addition = str_contains($current, '## Related Notes')
-                ? "\n- Related context: {$wikiToken}"
-                : "\n\n## Related Notes\n\n- Related context: {$wikiToken}";
-
-            $updatedContent = $current.$addition;
-            $page->update(['content' => $updatedContent]);
-            $this->pageContent = $updatedContent;
-
-            app(WikiLinkSyncService::class)->syncLinksForPage($page);
-        }
+        $this->appendWikiLinkToPage($page, $cleanTitle);
+        $this->pageContent = (string) $page->fresh()->content;
 
         $this->suggestedLinks = collect($this->suggestedLinks)
             ->reject(fn (array $item): bool => mb_strtolower($item['title'], 'UTF-8') === mb_strtolower($cleanTitle, 'UTF-8'))
@@ -734,15 +1111,23 @@ class WorkspaceShell extends Component
             return;
         }
 
+        /** @var User $user */
+        $user = Auth::user();
+        $chatStore = app(VaultChatStore::class);
+        $service = app(VaultCopilotService::class);
+
+        $chatStore->appendMessage($this->workspace, $user, 'user', $question, false);
+
         $this->chatHistory[] = [
             'role' => 'user',
             'text' => $question,
-            'html' => e($question),
+            'html' => nl2br(e($question)),
             'used_fallback' => false,
         ];
 
-        $service = app(VaultCopilotService::class);
         $result = $service->askVault($this->workspace, $question, $this->activePage);
+
+        $chatStore->appendMessage($this->workspace, $user, 'assistant', $result['answer'], $result['used_fallback']);
 
         $this->chatHistory[] = [
             'role' => 'assistant',
@@ -759,6 +1144,10 @@ class WorkspaceShell extends Component
 
     public function clearChat(): void
     {
+        /** @var User $user */
+        $user = Auth::user();
+        app(VaultChatStore::class)->clearConversation($this->workspace, $user);
+
         $this->chatHistory = [];
         $this->aiNotice = null;
     }
@@ -768,6 +1157,39 @@ class WorkspaceShell extends Component
         return view('livewire.workspace-shell', [
             'statuses' => PageStatus::cases(),
         ])->title($this->activePage ? "{$this->activePage->title} | Airel" : "{$this->workspace->name} | Airel");
+    }
+
+    private function appendWikiLinkToPage(Page $page, string $targetTitle): void
+    {
+        $wikiToken = "[[{$targetTitle}]]";
+        $current = rtrim((string) ($page->content ?? ''));
+
+        if (! str_contains(mb_strtolower($current, 'UTF-8'), mb_strtolower($wikiToken, 'UTF-8'))) {
+            $addition = str_contains($current, '## Related Notes')
+                ? "\n- Related context: {$wikiToken}"
+                : "\n\n## Related Notes\n\n- Related context: {$wikiToken}";
+
+            $page->update(['content' => $current.$addition]);
+            app(WikiLinkSyncService::class)->syncLinksForPage($page);
+        }
+    }
+
+    private function loadPersistedChat(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            $this->chatHistory = [];
+
+            return;
+        }
+
+        $this->chatHistory = app(VaultChatStore::class)->loadMessages(
+            $this->workspace,
+            $user,
+            app(VaultCopilotService::class),
+        );
     }
 
     private function loadActivePage(Page $page): void
@@ -802,6 +1224,7 @@ class WorkspaceShell extends Component
         unset(
             $this->activePage,
             $this->rootPages,
+            $this->workspacePageDirectory,
             $this->filteredPages,
             $this->renderedPreviewHtml,
             $this->graphData,
@@ -809,6 +1232,8 @@ class WorkspaceShell extends Component
             $this->workspaceTags,
             $this->workspaces,
         );
+
+        $this->dispatch('page-directory-updated', pages: $this->workspacePageDirectory);
 
         if ($this->viewMode === 'graph') {
             $this->dispatch('graph-data-updated', graph: $this->graphData, activePageId: $this->activePageId);
