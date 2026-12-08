@@ -39,22 +39,24 @@
                 <p class="mt-1.5 text-sm text-[#71717A]">{{ __('Structured documents, bidirectional links, and Groq vault analysis.') }}</p>
             </header>
 
-            <form method="POST" action="{{ route('login.demo') }}" class="mb-6">
-                @csrf
-                <button
-                    type="submit"
-                    class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#27272A] active:bg-[#09090B]"
-                >
-                    <span>{{ __('Sign in as Demo User') }}</span>
-                    <span class="rounded bg-[#27272A] px-1.5 py-0.5 font-mono text-[11px] text-[#E4E4E7]">demo@airel.test</span>
-                </button>
-            </form>
+            @if (config('app.demo_login_enabled'))
+                <form method="POST" action="{{ route('login.demo') }}" class="mb-6">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#27272A] active:bg-[#09090B]"
+                    >
+                        <span>{{ __('Sign in as Demo User') }}</span>
+                        <span class="rounded bg-[#27272A] px-1.5 py-0.5 font-mono text-[11px] text-[#E4E4E7]">demo@airel.test</span>
+                    </button>
+                </form>
 
-            <div class="relative mb-6 flex items-center" role="separator">
-                <div class="flex-grow border-t border-[#EBEBEA]"></div>
-                <span class="mx-3 font-mono text-[11px] uppercase tracking-wider text-[#71717A]">{{ __('or with email') }}</span>
-                <div class="flex-grow border-t border-[#EBEBEA]"></div>
-            </div>
+                <div class="relative mb-6 flex items-center" role="separator">
+                    <div class="flex-grow border-t border-[#EBEBEA]"></div>
+                    <span class="mx-3 font-mono text-[11px] uppercase tracking-wider text-[#71717A]">{{ __('or with email') }}</span>
+                    <div class="flex-grow border-t border-[#EBEBEA]"></div>
+                </div>
+            @endif
 
             <form method="POST" action="{{ route('login.store') }}" class="space-y-4" novalidate>
                 @csrf
@@ -105,7 +107,7 @@
 
                 <button
                     type="submit"
-                    class="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[#111111] bg-[#FFFFFF] px-4 py-2.5 text-sm font-medium text-[#111111] transition hover:bg-[#F4F4F5] active:bg-[#EBEBEA]"
+                    class="flex min-h-[44px] w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium transition {{ config('app.demo_login_enabled') ? 'border border-[#111111] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5] active:bg-[#EBEBEA]' : 'bg-[#111111] text-[#FFFFFF] hover:bg-[#27272A] active:bg-[#09090B]' }}"
                 >
                     {{ __('Sign in') }}
                 </button>

@@ -50,6 +50,8 @@ class AuthController extends Controller
 
     public function demoLogin(Request $request): RedirectResponse
     {
+        abort_unless((bool) config('app.demo_login_enabled'), 404);
+
         $demoUser = User::query()->where('email', 'demo@airel.test')->first();
 
         if (! $demoUser instanceof User) {

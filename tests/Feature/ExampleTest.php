@@ -10,16 +10,36 @@ class ExampleTest extends TestCase
     public function test_guest_is_redirected_to_login_and_can_view_auth_pages(): void
     {
         $this->get('/')->assertRedirect(route('login'));
-        $this->get('/login')->assertStatus(200)->assertSee('Sign in as Demo User');
+        $this->get('/login')->assertStatus(200)->assertSee('Sign in to your vault');
         $this->get('/register')->assertStatus(200)->assertSee('Create your workspace');
+    }
+
+    public function test_demo_login_is_hidden_and_blocked_when_disabled(): void
+    {
+        config(['app.demo_login_enabled' => false]);
+
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertDontSee('Sign in as Demo User');
+
+        $this->post(route('login.demo'))
+            ->assertNotFound();
+
+        $this->assertGuest();
     }
 
     public function test_demo_login_button_signs_in_demo_user_and_loads_workspace(): void
     {
+        config(['app.demo_login_enabled' => true]);
+
         User::factory()->create([
             'name' => 'Airel Demo',
             'email' => 'demo@airel.test',
         ]);
+
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertSee('Sign in as Demo User');
 
         $this->post(route('login.demo'))
             ->assertRedirect(route('workspace'));

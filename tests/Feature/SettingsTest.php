@@ -123,7 +123,7 @@ it('switches application language between English and Bahasa Indonesia persisten
 
     $this->get(route('login'))
         ->assertOk()
-        ->assertSee('Masuk sebagai Pengguna Demo');
+        ->assertSee('Masuk ke ruang catatan Anda');
 
     // Authenticated user switching locale inside Settings
     $user = User::factory()->create(['locale' => 'en']);
