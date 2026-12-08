@@ -153,7 +153,7 @@
 
             @if ($showNewWorkspaceForm)
                 <form wire:submit="createWorkspace" class="mt-2.5 space-y-2 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] p-2.5">
-                    <label for="new-workspace-name" class="block text-[11px] font-medium text-[#52525B]">New workspace name</label>
+                    <label for="new-workspace-name" class="block text-[11px] font-medium text-[#52525B]">{{ __('New workspace name') }}</label>
                     <input
                         id="new-workspace-name"
                         type="text"
@@ -169,11 +169,11 @@
                             type="button"
                             wire:click="$set('showNewWorkspaceForm', false)"
                             class="rounded px-2 py-1 text-[11px] text-[#52525B] hover:bg-[#F4F4F5]"
-                        >Cancel</button>
+                        >{{ __('Cancel') }}</button>
                         <button
                             type="submit"
                             class="rounded bg-[#111111] px-2.5 py-1 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#27272A]"
-                        >Create</button>
+                        >{{ __('Create') }}</button>
                     </div>
                 </form>
             @endif
@@ -181,14 +181,14 @@
 
         {{-- Quick Search (/ shortcut) + Command Palette & Daily Note --}}
         <div class="space-y-2 px-3 pt-3">
-            <label for="quick-search-input" class="sr-only">Search pages in workspace</label>
+            <label for="quick-search-input" class="sr-only">{{ __('Search notes...') }}</label>
             <div class="relative flex items-center">
                 <input
                     id="quick-search-input"
                     x-ref="quickSearch"
                     type="search"
                     wire:model.live.debounce.250ms="search"
-                    placeholder="Search notes..."
+                    placeholder="{{ __('Search notes...') }}"
                     class="w-full rounded-md border border-[#EBEBEA] bg-[#FFFFFF] py-1.5 pl-2.5 pr-8 text-xs text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111]"
                 >
                 <kbd class="pointer-events-none absolute right-2 rounded border border-[#EBEBEA] bg-[#FBFBFA] px-1 py-0.5 font-mono text-[10px] text-[#71717A]">/</kbd>
@@ -202,14 +202,14 @@
                     class="flex items-center justify-center gap-1 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
                 >
                     <span aria-hidden="true">📅</span>
-                    <span>Today's Note</span>
+                    <span class="truncate">{{ __("Today's Note") }}</span>
                 </button>
                 <button
                     type="button"
                     @click="$dispatch('open-command-palette'); mobileNavOpen = false"
                     class="flex items-center justify-center gap-1.5 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                 >
-                    <span>Commands</span>
+                    <span class="truncate">{{ __('Commands') }}</span>
                     <kbd class="font-mono text-[9px] text-[#71717A]">^K</kbd>
                 </button>
             </div>
@@ -217,13 +217,13 @@
 
         {{-- View Mode Switcher --}}
         <nav aria-label="Workspace view modes" class="px-3 pt-3">
-            <p class="mb-1.5 px-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Views</p>
+            <p class="mb-1.5 px-1.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Views') }}</p>
             <div class="space-y-0.5" role="tablist" aria-label="Workspace view mode">
                 @php
                     $modes = [
-                        ['id' => 'document', 'label' => 'Document Editor', 'count' => null],
-                        ['id' => 'graph', 'label' => 'Knowledge Graph', 'count' => $this->workspaceStats['links']],
-                        ['id' => 'database', 'label' => 'Database & Kanban', 'count' => $this->workspaceStats['pages']],
+                        ['id' => 'document', 'label' => __('Document Editor'), 'count' => null],
+                        ['id' => 'graph', 'label' => __('Knowledge Graph'), 'count' => $this->workspaceStats['links']],
+                        ['id' => 'database', 'label' => __('Database & Kanban'), 'count' => $this->workspaceStats['pages']],
                     ];
                 @endphp
                 @foreach ($modes as $mode)
@@ -249,7 +249,7 @@
         <div class="mt-3 flex flex-1 flex-col overflow-hidden border-t border-[#EBEBEA]">
             <div class="relative flex items-center justify-between px-4 py-2.5">
                 <span class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
-                    Pages ({{ $this->workspaceStats['pages'] }})
+                    {{ __('Pages') }} ({{ $this->workspaceStats['pages'] }})
                 </span>
                 <div class="flex items-center gap-1">
                     <button
@@ -257,16 +257,16 @@
                         wire:click="createPage"
                         class="rounded px-2 py-1 text-[11px] font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
                     >
-                        + New
+                        {{ __('+ New') }}
                     </button>
                     <button
                         type="button"
                         @click="templateMenuOpen = !templateMenuOpen"
-                        aria-label="Create note from template"
-                        title="Create from template"
+                        aria-label="{{ __('Note Templates') }}"
+                        title="{{ __('Note Templates') }}"
                         class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                     >
-                        Tpl
+                        {{ __('Tpl') }}
                     </button>
                 </div>
 
@@ -277,7 +277,7 @@
                     @click.outside="templateMenuOpen = false"
                     class="absolute right-3 top-10 z-30 w-56 rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] p-1.5"
                 >
-                    <p class="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">Note Templates</p>
+                    <p class="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">{{ __('Note Templates') }}</p>
                     @foreach ($this->templates as $tpl)
                         <button
                             type="button"
@@ -299,23 +299,23 @@
                 @if ($this->rootPages->isEmpty())
                     <div class="mx-2 rounded-md border border-dashed border-[#EBEBEA] bg-[#FFFFFF] px-3 py-4 text-center">
                         <p class="text-xs font-medium text-[#111111]">
-                            {{ trim($search) !== '' ? 'No matching notes' : 'No pages yet' }}
+                            {{ trim($search) !== '' ? __('No matching notes') : __('No pages yet') }}
                         </p>
                         <p class="mt-1 text-[11px] text-[#71717A]">
-                            {{ trim($search) !== '' ? 'Try a different keyword or clear search.' : 'Create your first page to start linking ideas.' }}
+                            {{ trim($search) !== '' ? __('Try a different keyword or clear search.') : __('Create your first page to start linking ideas.') }}
                         </p>
                         @if (trim($search) !== '')
                             <button
                                 type="button"
                                 wire:click="$set('search', '')"
                                 class="mt-2 rounded border border-[#EBEBEA] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:bg-[#F4F4F5]"
-                            >Clear search</button>
+                            >{{ __('Clear search') }}</button>
                         @else
                             <button
                                 type="button"
                                 wire:click="createPage"
                                 class="mt-2 rounded bg-[#111111] px-2.5 py-1 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#27272A]"
-                            >+ New Page</button>
+                            >{{ __('+ New Page') }}</button>
                         @endif
                     </div>
                 @else
@@ -344,8 +344,8 @@
                     for="markdown-import-input"
                     class="flex items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                 >
-                    <span wire:loading.remove wire:target="importFiles">Import .md</span>
-                    <span wire:loading wire:target="importFiles">Importing...</span>
+                    <span wire:loading.remove wire:target="importFiles">{{ __('Import .md') }}</span>
+                    <span wire:loading wire:target="importFiles">{{ __('Importing...') }}</span>
                     <input
                         id="markdown-import-input"
                         type="file"
@@ -360,7 +360,7 @@
                     href="{{ route('workspace.export', $workspace) }}"
                     class="flex items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                 >
-                    Export .zip
+                    {{ __('Export .zip') }}
                 </a>
             </div>
         </div>
@@ -378,7 +378,7 @@
                     @click="mobileNavOpen = false"
                     class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
                 >
-                    Settings
+                    {{ __('Settings') }}
                 </button>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -386,7 +386,7 @@
                         type="submit"
                         class="w-full rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                     >
-                        Sign out
+                        {{ __('Sign out') }}
                     </button>
                 </form>
             </div>
@@ -417,11 +417,11 @@
                     <span aria-hidden="true">/</span>
                     <span class="truncate font-medium text-[#111111]">
                         @if ($viewMode === 'document')
-                            {{ $this->activePage?->title ?? 'No Page Selected' }}
+                            {{ $this->activePage?->title ?? __('No Page Selected') }}
                         @elseif ($viewMode === 'graph')
-                            Knowledge Graph
+                            {{ __('Knowledge Graph') }}
                         @else
-                            Database & Kanban
+                            {{ __('Database & Kanban') }}
                         @endif
                     </span>
                 </div>
@@ -433,11 +433,11 @@
                         {{ $saveIndicator }}
                     </span>
                     <span class="hidden font-mono text-[11px] text-[#111111] sm:inline" wire:loading wire:target="pageTitle,pageContent">
-                        Saving...
+                        {{ __('Saving...') }}
                     </span>
 
                     <div class="flex items-center rounded-md border border-[#EBEBEA] bg-[#FBFBFA] p-0.5" role="group" aria-label="Editor layout">
-                        @foreach (['write' => 'Write', 'split' => 'Split', 'preview' => 'Preview'] as $tabKey => $tabLabel)
+                        @foreach (['write' => __('Write'), 'split' => __('Split'), 'preview' => __('Preview')] as $tabKey => $tabLabel)
                             <button
                                 type="button"
                                 wire:click="setEditorTab('{{ $tabKey }}')"
@@ -451,7 +451,7 @@
                     type="button"
                     @click="toggleRightSidebar()"
                     :aria-expanded="rightSidebarOpen ? 'true' : 'false'"
-                    aria-label="Toggle Groq AI Vault sidebar"
+                    aria-label="{{ __('Vault AI') }}"
                     title="Toggle Vault AI sidebar (Ctrl+Shift+\)"
                     :class="rightSidebarOpen ? 'border-[#EBEBEA] bg-[#FBFBFA] text-[#52525B] hover:border-[#111111] hover:text-[#111111]' : 'border-[#111111] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]'"
                     class="flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition"
@@ -460,7 +460,7 @@
                         <rect x="2" y="2.5" width="12" height="11" rx="1.75" />
                         <line x1="10" y1="2.5" x2="10" y2="13.5" />
                     </svg>
-                    <span class="hidden sm:inline">Vault AI</span>
+                    <span class="hidden sm:inline">{{ __('Vault AI') }}</span>
                 </button>
             </div>
         </header>
@@ -520,16 +520,16 @@
                 <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                         <h2 id="share-modal-title" class="truncate text-sm font-semibold text-[#111111]">
-                            Share "{{ $sharedPage->title }}"
+                            {{ __('Share ":title"', ['title' => $sharedPage->title]) }}
                         </h2>
                         <p class="mt-1 text-xs text-[#71717A]">
-                            {{ $sharedPage->isShared() ? 'Anyone with this link can access this note.' : 'This note is currently private to your workspace.' }}
+                            {{ $sharedPage->isShared() ? __('Anyone with this link can access this note.') : __('This note is currently private to your workspace.') }}
                         </p>
                     </div>
                     <button
                         type="button"
                         wire:click="closeShareModal"
-                        aria-label="Close share dialog"
+                        aria-label="{{ __('Close') }}"
                         class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]"
                     >
                         <span aria-hidden="true">✕</span>
@@ -543,8 +543,8 @@
                             wire:click="enableSharing('view')"
                             class="flex flex-col rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3.5 text-left transition hover:border-[#111111] hover:bg-[#FFFFFF]"
                         >
-                            <span class="text-xs font-semibold text-[#111111]">Share as View Only</span>
-                            <span class="mt-1 text-[11px] leading-relaxed text-[#71717A]">Readers can view formatted Markdown and shared links.</span>
+                            <span class="text-xs font-semibold text-[#111111]">{{ __('Share as View Only') }}</span>
+                            <span class="mt-1 text-[11px] leading-relaxed text-[#71717A]">{{ __('Readers can view formatted Markdown and shared links.') }}</span>
                         </button>
 
                         <button
@@ -552,14 +552,14 @@
                             wire:click="enableSharing('edit')"
                             class="flex flex-col rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3.5 text-left transition hover:border-[#111111] hover:bg-[#FFFFFF]"
                         >
-                            <span class="text-xs font-semibold text-[#111111]">Share as Editable</span>
-                            <span class="mt-1 text-[11px] leading-relaxed text-[#71717A]">Collaborators can edit title, Markdown, and checklists live.</span>
+                            <span class="text-xs font-semibold text-[#111111]">{{ __('Share as Editable') }}</span>
+                            <span class="mt-1 text-[11px] leading-relaxed text-[#71717A]">{{ __('Collaborators can edit title, Markdown, and checklists live.') }}</span>
                         </button>
                     </div>
                 @else
                     {{-- Permission Selector --}}
                     <div class="mt-5">
-                        <p class="mb-2 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Link Permission</p>
+                        <p class="mb-2 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Link Permission') }}</p>
                         <div class="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
@@ -567,8 +567,8 @@
                                 aria-pressed="{{ $sharedPage->share_permission?->value === 'view' ? 'true' : 'false' }}"
                                 class="rounded-lg border px-3 py-2 text-left transition {{ $sharedPage->share_permission?->value === 'view' ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
                             >
-                                <span class="block text-xs font-semibold">Can View</span>
-                                <span class="mt-0.5 block text-[10px] {{ $sharedPage->share_permission?->value === 'view' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">Read-only access</span>
+                                <span class="block text-xs font-semibold">{{ __('Can View') }}</span>
+                                <span class="mt-0.5 block text-[10px] {{ $sharedPage->share_permission?->value === 'view' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">{{ __('Read-only access') }}</span>
                             </button>
 
                             <button
@@ -577,15 +577,15 @@
                                 aria-pressed="{{ $sharedPage->share_permission?->value === 'edit' ? 'true' : 'false' }}"
                                 class="rounded-lg border px-3 py-2 text-left transition {{ $sharedPage->share_permission?->value === 'edit' ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
                             >
-                                <span class="block text-xs font-semibold">Can Edit</span>
-                                <span class="mt-0.5 block text-[10px] {{ $sharedPage->share_permission?->value === 'edit' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">Live collaborative edit</span>
+                                <span class="block text-xs font-semibold">{{ __('Can Edit') }}</span>
+                                <span class="mt-0.5 block text-[10px] {{ $sharedPage->share_permission?->value === 'edit' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">{{ __('Live collaborative edit') }}</span>
                             </button>
                         </div>
                     </div>
 
                     {{-- Share URL + Copy --}}
                     <div class="mt-4">
-                        <label for="share-link-input" class="mb-1.5 block font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Public Share Link</label>
+                        <label for="share-link-input" class="mb-1.5 block font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Public Share Link') }}</label>
                         <div class="flex items-center gap-1.5">
                             <input
                                 id="share-link-input"
@@ -599,9 +599,9 @@
                                 type="button"
                                 @click="copyLink(@js($sharedPage->shareUrl()))"
                                 class="min-h-[38px] shrink-0 rounded-md bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
-                                x-text="copied ? 'Copied' : 'Copy'"
+                                x-text="copied ? @js(__('Copied')) : @js(__('Copy'))"
                             >
-                                Copy
+                                {{ __('Copy') }}
                             </button>
                         </div>
                     </div>
@@ -615,14 +615,14 @@
                                 rel="noopener noreferrer"
                                 class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
                             >
-                                Open Link
+                                {{ __('Open Link') }}
                             </a>
                             <button
                                 type="button"
                                 wire:click="regenerateShareToken"
                                 class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                             >
-                                Regenerate
+                                {{ __('Regenerate') }}
                             </button>
                         </div>
 
@@ -631,7 +631,7 @@
                             wire:click="disableSharing"
                             class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#B91C1C] transition hover:border-[#B91C1C] hover:bg-[#FEE2E2]"
                         >
-                            Stop Sharing
+                            {{ __('Stop Sharing') }}
                         </button>
                     </div>
                 @endif
@@ -651,10 +651,10 @@
         >
             <div class="w-full max-w-[400px] rounded-xl border border-[#EBEBEA] bg-[#FFFFFF] p-6">
                 <h2 id="delete-page-modal-title" class="text-sm font-semibold text-[#111111]">
-                    Delete "{{ $confirmingDeletePageTitle }}"?
+                    {{ __('Delete ":title"?', ['title' => $confirmingDeletePageTitle]) }}
                 </h2>
                 <p class="mt-2 text-xs leading-relaxed text-[#52525B]">
-                    This permanently removes the note, its cached AI insights, and its graph links. Any nested sub-pages will be kept as top-level notes.
+                    {{ __('This permanently removes the note, its cached AI insights, and its graph links. Any nested sub-pages will be kept as top-level notes.') }}
                 </p>
                 <div class="mt-5 flex items-center justify-end gap-2">
                     <button
@@ -662,14 +662,14 @@
                         wire:click="cancelDeletePage"
                         class="min-h-[38px] rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
                     >
-                        Cancel
+                        {{ __('Cancel') }}
                     </button>
                     <button
                         type="button"
                         wire:click="confirmDeletePage"
                         class="min-h-[38px] rounded-lg bg-[#B91C1C] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#991B1B]"
                     >
-                        Delete Page
+                        {{ __('Delete Page') }}
                     </button>
                 </div>
             </div>

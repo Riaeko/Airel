@@ -7,9 +7,9 @@
     {{-- Header & Layout Toggle --}}
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#EBEBEA] pb-4">
         <div>
-            <h1 class="text-lg font-semibold tracking-tight text-[#111111]">Database & Status Kanban</h1>
+            <h1 class="text-lg font-semibold tracking-tight text-[#111111]">{{ __('Database & Status Kanban') }}</h1>
             <p class="mt-0.5 text-xs text-[#71717A]">
-                Filter workspace pages by category or tag and update status inline.
+                {{ __('Filter workspace pages by category or tag and update status inline.') }}
             </p>
         </div>
 
@@ -19,32 +19,32 @@
                     type="button"
                     wire:click="setDatabaseLayout('kanban')"
                     class="rounded px-2.5 py-1 text-xs font-medium transition {{ $databaseLayout === 'kanban' ? 'border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111]' : 'text-[#52525B] hover:text-[#111111]' }}"
-                >Kanban</button>
+                >{{ __('Kanban') }}</button>
                 <button
                     type="button"
                     wire:click="setDatabaseLayout('table')"
                     class="rounded px-2.5 py-1 text-xs font-medium transition {{ $databaseLayout === 'table' ? 'border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111]' : 'text-[#52525B] hover:text-[#111111]' }}"
-                >Table</button>
+                >{{ __('Table') }}</button>
             </div>
 
             <button
                 type="button"
                 wire:click="createPage"
                 class="rounded-md bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
-            >+ New Page</button>
+            >{{ __('+ New Page') }}</button>
         </div>
     </div>
 
     {{-- Filter Controls --}}
     <div class="mt-4 flex flex-wrap items-end gap-3">
         <div>
-            <label for="filter-category" class="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">Category</label>
+            <label for="filter-category" class="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">{{ __('Category') }}</label>
             <select
                 id="filter-category"
                 wire:model.live="filterCategory"
                 class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#111111] focus:border-[#111111]"
             >
-                <option value="">All categories</option>
+                <option value="">{{ __('All categories') }}</option>
                 @foreach ($availableCategories as $cat)
                     <option value="{{ $cat }}">{{ $cat }}</option>
                 @endforeach
@@ -52,13 +52,13 @@
         </div>
 
         <div>
-            <label for="filter-tag" class="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">Tag</label>
+            <label for="filter-tag" class="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">{{ __('Tag') }}</label>
             <select
                 id="filter-tag"
                 wire:model.live="filterTag"
                 class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#111111] focus:border-[#111111]"
             >
-                <option value="">All tags</option>
+                <option value="">{{ __('All tags') }}</option>
                 @foreach ($this->workspaceTags as $tag)
                     <option value="{{ $tag->id }}">{{ $tag->name }}</option>
                 @endforeach
@@ -66,13 +66,13 @@
         </div>
 
         <div>
-            <label for="filter-status" class="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">Status</label>
+            <label for="filter-status" class="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#71717A]">{{ __('Status') }}</label>
             <select
                 id="filter-status"
                 wire:model.live="filterStatus"
                 class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#111111] focus:border-[#111111]"
             >
-                <option value="">All statuses</option>
+                <option value="">{{ __('All statuses') }}</option>
                 @foreach ($statuses as $statusCase)
                     <option value="{{ $statusCase->value }}">{{ $statusCase->label() }}</option>
                 @endforeach
@@ -84,25 +84,25 @@
                 type="button"
                 wire:click="clearFilters"
                 class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
-            >Reset filters</button>
+            >{{ __('Reset filters') }}</button>
         @endif
 
         <span class="ml-auto font-mono text-xs text-[#71717A]">
-            Showing {{ $pages->count() }} {{ Str::plural('page', $pages->count()) }}
+            {{ __('Showing') }} {{ $pages->count() }} {{ __('Pages') }}
         </span>
     </div>
 
     {{-- Empty State --}}
     @if ($pages->isEmpty())
         <div class="mt-8 rounded-lg border border-dashed border-[#EBEBEA] bg-[#FBFBFA] px-6 py-12 text-center">
-            <p class="text-sm font-medium text-[#111111]">No pages match the active filters</p>
-            <p class="mt-1 text-xs text-[#71717A]">Adjust category, tag, or status filters to see workspace notes.</p>
+            <p class="text-sm font-medium text-[#111111]">{{ __('No pages match the active filters') }}</p>
+            <p class="mt-1 text-xs text-[#71717A]">{{ __('Adjust category, tag, or status filters to see workspace notes.') }}</p>
             @if ($hasFilters)
                 <button
                     type="button"
                     wire:click="clearFilters"
                     class="mt-4 rounded-md border border-[#111111] px-3 py-1.5 text-xs font-medium text-[#111111] hover:bg-[#F4F4F5]"
-                >Reset filters</button>
+                >{{ __('Reset filters') }}</button>
             @endif
         </div>
     @elseif ($databaseLayout === 'kanban')
@@ -140,11 +140,11 @@
                                     </span>
                                     @if ($cardOrphan)
                                         <span class="rounded border border-dashed border-[#B45309] bg-[#FFFBEB] px-1.5 py-0.5 font-mono text-[10px] text-[#92400E]">
-                                            Orphan
+                                            {{ __('Orphan') }}
                                         </span>
                                     @else
                                         <span class="font-mono text-[10px] text-[#71717A]">
-                                            {{ $card->incoming_links_count }} in / {{ $card->outgoing_links_count }} out
+                                            {{ $card->incoming_links_count }} {{ __('in') }} / {{ $card->outgoing_links_count }} {{ __('out') }}
                                         </span>
                                     @endif
                                 </div>
@@ -174,7 +174,7 @@
                             </div>
                         @empty
                             <p class="rounded-md border border-dashed border-[#EBEBEA] py-6 text-center text-[11px] text-[#71717A]">
-                                No pages in {{ $statusColumn->label() }}
+                                {{ __('No pages in') }} {{ $statusColumn->label() }}
                             </p>
                         @endforelse
                     </div>
@@ -187,12 +187,12 @@
             <table class="min-w-full divide-y divide-[#EBEBEA] text-left text-xs">
                 <thead class="bg-[#FBFBFA] font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
                     <tr>
-                        <th scope="col" class="px-4 py-2.5 font-medium">Page</th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">Status</th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">Category</th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">Tags</th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">Links</th>
-                        <th scope="col" class="px-4 py-2.5 font-medium">Updated</th>
+                        <th scope="col" class="px-4 py-2.5 font-medium">{{ __('Page') }}</th>
+                        <th scope="col" class="px-4 py-2.5 font-medium">{{ __('Status') }}</th>
+                        <th scope="col" class="px-4 py-2.5 font-medium">{{ __('Category') }}</th>
+                        <th scope="col" class="px-4 py-2.5 font-medium">{{ __('Tags') }}</th>
+                        <th scope="col" class="px-4 py-2.5 font-medium">{{ __('Links') }}</th>
+                        <th scope="col" class="px-4 py-2.5 font-medium">{{ __('Updated') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#EBEBEA] bg-[#FFFFFF]">
@@ -229,19 +229,19 @@
                                     @forelse ($row->tags as $tag)
                                         <span class="rounded bg-[#F4F4F5] px-1.5 py-0.5 text-[11px] text-[#52525B]">{{ $tag->name }}</span>
                                     @empty
-                                        <span class="text-[#71717A]">None</span>
+                                        <span class="text-[#71717A]">{{ __('None') }}</span>
                                     @endforelse
                                 </div>
                             </td>
                             <td class="px-4 py-3 font-mono text-[11px]">
                                 @if ($rowOrphan)
-                                    <span class="rounded border border-dashed border-[#B45309] bg-[#FFFBEB] px-1.5 py-0.5 text-[#92400E]">Orphan</span>
+                                    <span class="rounded border border-dashed border-[#B45309] bg-[#FFFBEB] px-1.5 py-0.5 text-[#92400E]">{{ __('Orphan') }}</span>
                                 @else
-                                    <span class="text-[#111111]">{{ $row->incoming_links_count }} in / {{ $row->outgoing_links_count }} out</span>
+                                    <span class="text-[#111111]">{{ $row->incoming_links_count }} {{ __('in') }} / {{ $row->outgoing_links_count }} {{ __('out') }}</span>
                                 @endif
                             </td>
                             <td class="px-4 py-3 font-mono text-[11px] text-[#71717A]">
-                                {{ $row->last_edited_at ? $row->last_edited_at->diffForHumans() : 'Just now' }}
+                                {{ $row->last_edited_at ? $row->last_edited_at->diffForHumans() : __('Just now') }}
                             </td>
                         </tr>
                     @endforeach

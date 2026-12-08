@@ -6,15 +6,15 @@
         <main class="flex min-h-screen items-center justify-center bg-[#FBFBFA] px-4 py-12">
             <div class="w-full max-w-[400px] rounded-xl border border-[#EBEBEA] bg-[#FFFFFF] p-8 text-center">
                 <span class="mx-auto mb-4 flex h-9 w-9 items-center justify-center rounded-md bg-[#111111] font-mono text-sm font-semibold text-[#FFFFFF]" aria-hidden="true">A</span>
-                <h1 class="text-base font-semibold text-[#111111]">Shared link unavailable</h1>
+                <h1 class="text-base font-semibold text-[#111111]">{{ __('Shared link unavailable') }}</h1>
                 <p class="mt-2 text-xs leading-relaxed text-[#71717A]">
-                    The owner disabled sharing or regenerated the link for this note.
+                    {{ __('The owner disabled sharing or regenerated the link for this note.') }}
                 </p>
                 <a
                     href="{{ route('home') }}"
                     class="mt-6 inline-flex min-h-[40px] items-center justify-center rounded-lg bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
                 >
-                    Open Airel
+                    {{ __('Open Airel') }}
                 </a>
             </div>
         </main>
@@ -42,14 +42,14 @@
                             {{ $saveIndicator }}
                         </span>
                         <span class="hidden font-mono text-[11px] text-[#111111] sm:inline" wire:loading wire:target="pageTitle,pageContent">
-                            Saving...
+                            {{ __('Saving...') }}
                         </span>
                         <span class="inline-flex items-center gap-1.5 rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
-                            Can Edit
+                            {{ __('Can Edit') }}
                         </span>
                         <div class="flex items-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] p-0.5" role="group" aria-label="Editor layout">
-                            @foreach (['write' => 'Write', 'split' => 'Split', 'preview' => 'Preview'] as $tabKey => $tabLabel)
+                            @foreach (['write' => __('Write'), 'split' => __('Split'), 'preview' => __('Preview')] as $tabKey => $tabLabel)
                                 <button
                                     type="button"
                                     wire:click="setEditorTab('{{ $tabKey }}')"
@@ -59,7 +59,7 @@
                         </div>
                     @else
                         <span class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B]">
-                            View Only
+                            {{ __('View Only') }}
                         </span>
                     @endif
 
@@ -68,14 +68,14 @@
                             href="{{ route('workspace') }}"
                             class="hidden rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5] sm:inline-flex"
                         >
-                            Workspace
+                            {{ __('Workspace') }}
                         </a>
                     @else
                         <a
                             href="{{ route('login') }}"
                             class="hidden rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5] sm:inline-flex"
                         >
-                            Sign in
+                            {{ __('Sign in') }}
                         </a>
                     @endauth
                 </div>
@@ -123,13 +123,13 @@
                         @if ($editorTab !== 'preview')
                             <div class="flex flex-col">
                                 <label for="shared-markdown-editor" class="mb-2 font-mono text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
-                                    Collaborative Markdown Editor
+                                    {{ __('Collaborative Markdown Editor') }}
                                 </label>
                                 <textarea
                                     id="shared-markdown-editor"
                                     wire:model.live.debounce.400ms="pageContent"
                                     rows="18"
-                                    placeholder="Edit Markdown collaboratively..."
+                                    placeholder="{{ __('This note is empty. Start typing in the editor to add content.') }}"
                                     class="min-h-[440px] w-full resize-y rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-4 font-mono text-[13px] leading-relaxed text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111] focus:bg-[#FFFFFF]"
                                 ></textarea>
                             </div>
@@ -138,14 +138,14 @@
                         @if ($editorTab !== 'write')
                             <div class="flex flex-col">
                                 <span class="mb-2 font-mono text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
-                                    Live Preview
+                                    {{ __('Live Preview') }}
                                 </span>
                                 <div
                                     @change="const cb = $event.target.closest('[data-task-index]'); if (cb) { $wire.toggleTaskCheckbox(Number(cb.dataset.taskIndex)); }"
                                     class="airel-prose min-h-[440px] rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] p-5 text-sm leading-7 text-[#111111]"
                                 >
                                     @if (trim($pageContent) === '')
-                                        <p class="text-sm text-[#71717A]">This note is empty. Start typing in the editor to add content.</p>
+                                        <p class="text-sm text-[#71717A]">{{ __('This note is empty. Start typing in the editor to add content.') }}</p>
                                     @else
                                         {!! $this->renderedHtml !!}
                                     @endif
@@ -156,7 +156,7 @@
                 @else
                     <div class="airel-prose text-[15px] leading-7 text-[#111111]">
                         @if (trim($pageContent) === '')
-                            <p class="text-sm text-[#71717A]">This note currently has no content.</p>
+                            <p class="text-sm text-[#71717A]">{{ __('This note currently has no content.') }}</p>
                         @else
                             {!! $this->renderedHtml !!}
                         @endif

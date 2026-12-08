@@ -28,16 +28,16 @@
             {{-- Left Navigation Rail --}}
             <aside aria-label="Settings sections" class="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-[#EBEBEA] bg-[#FBFBFA] p-3 sm:w-[190px] sm:flex-col sm:border-b-0 sm:border-r">
                 <div class="hidden px-2 pb-2 sm:block">
-                    <h2 id="settings-modal-title" class="text-xs font-semibold tracking-tight text-[#111111]">Settings</h2>
+                    <h2 id="settings-modal-title" class="text-xs font-semibold tracking-tight text-[#111111]">{{ __('Settings') }}</h2>
                     <p class="mt-0.5 truncate font-mono text-[10px] text-[#71717A]">{{ $workspace->name }}</p>
                 </div>
 
                 @php
                     $tabs = [
-                        ['id' => 'workspace', 'label' => 'Workspace', 'count' => null],
-                        ['id' => 'sharing', 'label' => 'Shared Links', 'count' => $sharedCount],
-                        ['id' => 'tags', 'label' => 'Tags', 'count' => $tagCount],
-                        ['id' => 'account', 'label' => 'Account', 'count' => null],
+                        ['id' => 'workspace', 'label' => __('Workspace'), 'count' => null],
+                        ['id' => 'sharing', 'label' => __('Shared Links'), 'count' => $sharedCount],
+                        ['id' => 'tags', 'label' => __('Tags'), 'count' => $tagCount],
+                        ['id' => 'account', 'label' => __('Account'), 'count' => null],
                     ];
                 @endphp
 
@@ -65,19 +65,19 @@
                 <div class="flex items-center justify-between border-b border-[#EBEBEA] px-6 py-3.5">
                     <h3 class="text-sm font-semibold text-[#111111]">
                         @if ($settingsTab === 'workspace')
-                            Workspace Settings
+                            {{ __('Workspace Settings') }}
                         @elseif ($settingsTab === 'sharing')
-                            Shared Links
+                            {{ __('Shared Links') }}
                         @elseif ($settingsTab === 'tags')
-                            Tags & Taxonomy
+                            {{ __('Tags & Taxonomy') }}
                         @else
-                            Account & Security
+                            {{ __('Account & Security') }}
                         @endif
                     </h3>
                     <button
                         type="button"
                         wire:click="closeSettingsModal"
-                        aria-label="Close settings"
+                        aria-label="{{ __('Close') }}"
                         class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                     >
                         <span aria-hidden="true">✕</span>
@@ -96,9 +96,36 @@
 
                     {{-- TAB 1: WORKSPACE --}}
                     @if ($settingsTab === 'workspace')
-                        <form wire:submit="renameWorkspace" class="space-y-3">
+                        {{-- Application Language Selector --}}
+                        <section aria-label="{{ __('Application Language') }}">
+                            <p class="text-xs font-medium text-[#111111]">{{ __('Application Language') }}</p>
+                            <p class="mt-0.5 text-[11px] text-[#71717A]">{{ __('Choose the interface language for Airel.') }}</p>
+                            <div class="mt-2.5 grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    wire:click="updateLocale('id')"
+                                    aria-pressed="{{ $settingsLocale === 'id' ? 'true' : 'false' }}"
+                                    class="rounded-lg border px-3 py-2 text-left transition {{ $settingsLocale === 'id' ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                                >
+                                    <span class="block text-xs font-semibold">Bahasa Indonesia</span>
+                                    <span class="mt-0.5 block font-mono text-[10px] {{ $settingsLocale === 'id' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">ID</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    wire:click="updateLocale('en')"
+                                    aria-pressed="{{ $settingsLocale === 'en' ? 'true' : 'false' }}"
+                                    class="rounded-lg border px-3 py-2 text-left transition {{ $settingsLocale === 'en' ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                                >
+                                    <span class="block text-xs font-semibold">English</span>
+                                    <span class="mt-0.5 block font-mono text-[10px] {{ $settingsLocale === 'en' ? 'text-[#E4E4E7]' : 'text-[#71717A]' }}">EN</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <form wire:submit="renameWorkspace" class="space-y-3 border-t border-[#EBEBEA] pt-5">
                             <div>
-                                <label for="settings-workspace-name" class="mb-1.5 block text-xs font-medium text-[#111111]">Workspace name</label>
+                                <label for="settings-workspace-name" class="mb-1.5 block text-xs font-medium text-[#111111]">{{ __('Workspace name') }}</label>
                                 <div class="flex items-center gap-2">
                                     <input
                                         id="settings-workspace-name"
@@ -110,7 +137,7 @@
                                         type="submit"
                                         class="min-h-[38px] shrink-0 rounded-md bg-[#111111] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
                                     >
-                                        Save
+                                        {{ __('Save') }}
                                     </button>
                                 </div>
                                 @error('settingsWorkspaceName')
@@ -120,46 +147,46 @@
                         </form>
 
                         {{-- Workspace Overview & AI Diagnostics --}}
-                        <section aria-label="Workspace overview" class="border-t border-[#EBEBEA] pt-5">
-                            <h4 class="mb-3 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Vault Diagnostics</h4>
+                        <section aria-label="{{ __('Vault Diagnostics') }}" class="border-t border-[#EBEBEA] pt-5">
+                            <h4 class="mb-3 font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Vault Diagnostics') }}</h4>
                             <dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                                 <div class="rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3">
-                                    <dt class="text-[11px] text-[#71717A]">Pages</dt>
+                                    <dt class="text-[11px] text-[#71717A]">{{ __('Pages') }}</dt>
                                     <dd class="mt-1 font-mono text-base font-semibold text-[#111111]">{{ $this->workspaceStats['pages'] }}</dd>
                                 </div>
                                 <div class="rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3">
-                                    <dt class="text-[11px] text-[#71717A]">Links</dt>
+                                    <dt class="text-[11px] text-[#71717A]">{{ __('Links') }}</dt>
                                     <dd class="mt-1 font-mono text-base font-semibold text-[#111111]">{{ $this->workspaceStats['links'] }}</dd>
                                 </div>
                                 <div class="rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3">
-                                    <dt class="text-[11px] text-[#71717A]">Orphans</dt>
+                                    <dt class="text-[11px] text-[#71717A]">{{ __('Orphans') }}</dt>
                                     <dd class="mt-1 font-mono text-base font-semibold text-[#111111]">{{ $this->workspaceStats['orphans'] }}</dd>
                                 </div>
                                 <div class="rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3">
-                                    <dt class="text-[11px] text-[#71717A]">Shared</dt>
+                                    <dt class="text-[11px] text-[#71717A]">{{ __('Shared') }}</dt>
                                     <dd class="mt-1 font-mono text-base font-semibold text-[#111111]">{{ $sharedCount }}</dd>
                                 </div>
                             </dl>
 
                             <div class="mt-3 flex items-center justify-between rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-3.5 py-2.5 text-xs">
-                                <span class="text-[#52525B]">AI Provider</span>
+                                <span class="text-[#52525B]">{{ __('AI Provider') }}</span>
                                 <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#111111]">
                                     <span class="h-1.5 w-1.5 rounded-full {{ $groqConfigured ? 'bg-[#10B981]' : 'bg-[#B45309]' }}" aria-hidden="true"></span>
-                                    {{ config('ai.default', 'groq') }} ({{ $groqConfigured ? 'API key configured' : 'fallback mode' }})
+                                    {{ config('ai.default', 'groq') }} ({{ $groqConfigured ? __('API key configured') : __('fallback mode') }})
                                 </span>
                             </div>
                         </section>
 
                         {{-- Danger Zone --}}
-                        <section aria-label="Danger zone" class="border-t border-[#EBEBEA] pt-5">
-                            <h4 class="text-xs font-semibold text-[#B91C1C]">Danger Zone</h4>
+                        <section aria-label="{{ __('Danger Zone') }}" class="border-t border-[#EBEBEA] pt-5">
+                            <h4 class="text-xs font-semibold text-[#B91C1C]">{{ __('Danger Zone') }}</h4>
                             <p class="mt-1 text-xs text-[#71717A]">
-                                Deleting this workspace removes all of its pages, links, tags, and cached AI insights permanently.
+                                {{ __('Deleting this workspace removes all of its pages, links, tags, and cached AI insights permanently.') }}
                             </p>
 
                             @if (! $canDeleteWorkspace)
                                 <p class="mt-3 rounded-md border border-[#EBEBEA] bg-[#FBFBFA] px-3 py-2 text-[11px] text-[#71717A]">
-                                    Create another workspace before deleting this one. At least one workspace must remain.
+                                    {{ __('Create another workspace before deleting this one. At least one workspace must remain.') }}
                                 </p>
                             @elseif (! $confirmingDeleteWorkspace)
                                 <button
@@ -167,22 +194,22 @@
                                     wire:click="$set('confirmingDeleteWorkspace', true)"
                                     class="mt-3 rounded-md border border-[#B91C1C] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#B91C1C] transition hover:bg-[#FEE2E2]"
                                 >
-                                    Delete Workspace
+                                    {{ __('Delete Workspace') }}
                                 </button>
                             @else
                                 <div class="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-[#B91C1C] bg-[#FEE2E2]/40 p-3">
-                                    <span class="text-xs font-medium text-[#991B1B]">Permanently delete "{{ $workspace->name }}"?</span>
+                                    <span class="text-xs font-medium text-[#991B1B]">{{ __('Permanently delete ":name"?', ['name' => $workspace->name]) }}</span>
                                     <div class="ml-auto flex items-center gap-1.5">
                                         <button
                                             type="button"
                                             wire:click="$set('confirmingDeleteWorkspace', false)"
                                             class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1 text-xs text-[#111111] hover:bg-[#F4F4F5]"
-                                        >Cancel</button>
+                                        >{{ __('Cancel') }}</button>
                                         <button
                                             type="button"
                                             wire:click="deleteCurrentWorkspace"
                                             class="rounded bg-[#B91C1C] px-2.5 py-1 text-xs font-medium text-[#FFFFFF] hover:bg-[#991B1B]"
-                                        >Confirm Delete</button>
+                                        >{{ __('Confirm Delete') }}</button>
                                     </div>
                                 </div>
                             @endif
@@ -192,7 +219,7 @@
                     @elseif ($settingsTab === 'sharing')
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs text-[#71717A]">
-                                Manage every note in {{ $workspace->name }} with an active public link.
+                                {{ __('Manage every note in :workspace with an active public link.', ['workspace' => $workspace->name]) }}
                             </p>
                             @if ($sharedCount > 0)
                                 <button
@@ -200,16 +227,16 @@
                                     wire:click="revokeAllSharedLinks"
                                     class="shrink-0 rounded-md border border-[#EBEBEA] px-2.5 py-1 text-[11px] font-medium text-[#B91C1C] transition hover:border-[#B91C1C] hover:bg-[#FEE2E2]"
                                 >
-                                    Revoke All
+                                    {{ __('Revoke All') }}
                                 </button>
                             @endif
                         </div>
 
                         @if ($this->sharedPages->isEmpty())
                             <div class="rounded-lg border border-dashed border-[#EBEBEA] bg-[#FBFBFA] px-4 py-10 text-center">
-                                <p class="text-xs font-medium text-[#111111]">No active shared links</p>
+                                <p class="text-xs font-medium text-[#111111]">{{ __('No active shared links') }}</p>
                                 <p class="mt-1 text-xs text-[#71717A]">
-                                    Open any note and click Share to generate a View Only or Can Edit link.
+                                    {{ __('Open any note and click Share to generate a View Only or Can Edit link.') }}
                                 </p>
                             </div>
                         @else
@@ -226,28 +253,28 @@
                                         </button>
 
                                         <div class="flex items-center gap-1.5">
-                                            <label for="shared-perm-{{ $sPage->id }}" class="sr-only">Permission for {{ $sPage->title }}</label>
+                                            <label for="shared-perm-{{ $sPage->id }}" class="sr-only">{{ __('Link Permission') }}</label>
                                             <select
                                                 id="shared-perm-{{ $sPage->id }}"
                                                 wire:change="updatePageSharePermission({{ $sPage->id }}, $event.target.value)"
                                                 class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#111111] focus:border-[#111111]"
                                             >
-                                                <option value="view" @selected($sPage->share_permission?->value === 'view')>Can View</option>
-                                                <option value="edit" @selected($sPage->share_permission?->value === 'edit')>Can Edit</option>
+                                                <option value="view" @selected($sPage->share_permission?->value === 'view')>{{ __('Can View') }}</option>
+                                                <option value="edit" @selected($sPage->share_permission?->value === 'edit')>{{ __('Can Edit') }}</option>
                                             </select>
 
                                             <button
                                                 type="button"
                                                 @click="copyShareUrl({{ $sPage->id }}, @js($sPage->shareUrl()))"
                                                 class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 font-mono text-[10px] font-medium text-[#111111] transition hover:border-[#111111]"
-                                                x-text="copiedId === {{ $sPage->id }} ? 'Copied' : 'Copy'"
-                                            >Copy</button>
+                                                x-text="copiedId === {{ $sPage->id }} ? @js(__('Copied')) : @js(__('Copy'))"
+                                            >{{ __('Copy') }}</button>
 
                                             <button
                                                 type="button"
                                                 wire:click="revokePageShare({{ $sPage->id }})"
                                                 class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
-                                            >Revoke</button>
+                                            >{{ __('Revoke') }}</button>
                                         </div>
                                     </div>
                                 @endforeach
@@ -257,21 +284,21 @@
                     {{-- TAB 3: TAGS --}}
                     @elseif ($settingsTab === 'tags')
                         <form wire:submit="createWorkspaceTag" class="space-y-3 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-4">
-                            <p class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Create Tag</p>
+                            <p class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Create Tag') }}</p>
                             <div class="flex flex-wrap items-center gap-2">
-                                <label for="settings-new-tag-name" class="sr-only">Tag name</label>
+                                <label for="settings-new-tag-name" class="sr-only">{{ __('Tag') }}</label>
                                 <input
                                     id="settings-new-tag-name"
                                     type="text"
                                     wire:model="settingsNewTagName"
-                                    placeholder="e.g. Architecture, Exam Prep"
+                                    placeholder="Architecture, Riset, Kuliah..."
                                     class="min-h-[36px] min-w-[160px] flex-1 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-3 py-1 text-xs text-[#111111] placeholder:text-[#71717A] focus:border-[#111111]"
                                 >
                                 <button
                                     type="submit"
                                     class="min-h-[36px] rounded-md bg-[#111111] px-3 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
                                 >
-                                    Add Tag
+                                    {{ __('Add Tag') }}
                                 </button>
                             </div>
                             @error('settingsNewTagName')
@@ -279,13 +306,13 @@
                             @enderror
 
                             <div class="flex items-center gap-2">
-                                <span class="text-[11px] text-[#71717A]">Color:</span>
-                                <div class="flex items-center gap-1.5" role="radiogroup" aria-label="Tag color">
+                                <span class="text-[11px] text-[#71717A]">{{ __('Color:') }}</span>
+                                <div class="flex items-center gap-1.5" role="radiogroup" aria-label="{{ __('Color:') }}">
                                     @foreach ($tagColorOptions as $hex)
                                         <button
                                             type="button"
                                             wire:click="$set('settingsNewTagColor', '{{ $hex }}')"
-                                            aria-label="Select color {{ $hex }}"
+                                            aria-label="Color {{ $hex }}"
                                             aria-checked="{{ $settingsNewTagColor === $hex ? 'true' : 'false' }}"
                                             role="radio"
                                             class="h-5 w-5 rounded-full border-2 transition {{ $settingsNewTagColor === $hex ? 'border-[#111111] scale-110' : 'border-transparent' }}"
@@ -298,8 +325,8 @@
 
                         @if ($this->managedTags->isEmpty())
                             <div class="rounded-lg border border-dashed border-[#EBEBEA] bg-[#FBFBFA] px-4 py-8 text-center">
-                                <p class="text-xs font-medium text-[#111111]">No tags yet</p>
-                                <p class="mt-1 text-xs text-[#71717A]">Create tags above to filter notes across Database & Kanban views.</p>
+                                <p class="text-xs font-medium text-[#111111]">{{ __('No tags yet') }}</p>
+                                <p class="mt-1 text-xs text-[#71717A]">{{ __('Create tags above to filter notes across Database & Kanban views.') }}</p>
                             </div>
                         @else
                             <div class="divide-y divide-[#EBEBEA] rounded-lg border border-[#EBEBEA]">
@@ -308,14 +335,14 @@
                                         <div class="flex items-center gap-2">
                                             <span class="h-2.5 w-2.5 rounded-full" style="background-color: {{ $tag->color }}" aria-hidden="true"></span>
                                             <span class="text-xs font-medium text-[#111111]">{{ $tag->name }}</span>
-                                            <span class="font-mono text-[10px] text-[#71717A]">{{ $tag->pages_count }} {{ Str::plural('page', $tag->pages_count) }}</span>
+                                            <span class="font-mono text-[10px] text-[#71717A]">{{ $tag->pages_count }} {{ __('Pages') }}</span>
                                         </div>
                                         <button
                                             type="button"
                                             wire:click="deleteWorkspaceTag({{ $tag->id }})"
                                             class="rounded px-2 py-1 text-[11px] text-[#71717A] transition hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                                         >
-                                            Delete
+                                            {{ __('Delete') }}
                                         </button>
                                     </div>
                                 @endforeach
@@ -325,9 +352,9 @@
                     {{-- TAB 4: ACCOUNT & SECURITY --}}
                     @else
                         <form wire:submit="updateAccountProfile" class="space-y-3.5">
-                            <h4 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Profile</h4>
+                            <h4 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Profile') }}</h4>
                             <div>
-                                <label for="settings-profile-name" class="mb-1 block text-xs font-medium text-[#111111]">Full name</label>
+                                <label for="settings-profile-name" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('Full name') }}</label>
                                 <input
                                     id="settings-profile-name"
                                     type="text"
@@ -340,7 +367,7 @@
                             </div>
 
                             <div>
-                                <label for="settings-profile-email" class="mb-1 block text-xs font-medium text-[#111111]">Email address</label>
+                                <label for="settings-profile-email" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('Email address') }}</label>
                                 <input
                                     id="settings-profile-email"
                                     type="email"
@@ -357,15 +384,15 @@
                                     type="submit"
                                     class="min-h-[38px] rounded-md bg-[#111111] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
                                 >
-                                    Save Profile
+                                    {{ __('Save Profile') }}
                                 </button>
                             </div>
                         </form>
 
                         <form wire:submit="updateAccountPassword" class="space-y-3.5 border-t border-[#EBEBEA] pt-5">
-                            <h4 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Change Password</h4>
+                            <h4 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Change Password') }}</h4>
                             <div>
-                                <label for="settings-current-password" class="mb-1 block text-xs font-medium text-[#111111]">Current password</label>
+                                <label for="settings-current-password" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('Current password') }}</label>
                                 <input
                                     id="settings-current-password"
                                     type="password"
@@ -380,7 +407,7 @@
 
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div>
-                                    <label for="settings-new-password" class="mb-1 block text-xs font-medium text-[#111111]">New password</label>
+                                    <label for="settings-new-password" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('New password') }}</label>
                                     <input
                                         id="settings-new-password"
                                         type="password"
@@ -394,7 +421,7 @@
                                 </div>
 
                                 <div>
-                                    <label for="settings-new-password-confirm" class="mb-1 block text-xs font-medium text-[#111111]">Confirm password</label>
+                                    <label for="settings-new-password-confirm" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('Confirm password') }}</label>
                                     <input
                                         id="settings-new-password-confirm"
                                         type="password"
@@ -410,7 +437,7 @@
                                     type="submit"
                                     class="min-h-[38px] rounded-md border border-[#111111] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
                                 >
-                                    Update Password
+                                    {{ __('Update Password') }}
                                 </button>
                             </div>
                         </form>

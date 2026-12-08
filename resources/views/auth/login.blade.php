@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Sign in | Airel</title>
+    <title>{{ __('Sign in') }} | Airel</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -12,12 +12,27 @@
     <main class="flex min-h-screen items-center justify-center px-4 py-12">
         <div class="w-full max-w-[380px] rounded-xl border border-[#EBEBEA] bg-[#FFFFFF] p-8">
             <header class="mb-8">
-                <div class="mb-5 flex items-center gap-2.5">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-md bg-[#111111] font-mono text-sm font-semibold text-[#FFFFFF]" aria-hidden="true">A</span>
-                    <span class="text-base font-semibold tracking-tight text-[#111111]">Airel</span>
+                <div class="mb-5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-md bg-[#111111] font-mono text-sm font-semibold text-[#FFFFFF]" aria-hidden="true">A</span>
+                        <span class="text-base font-semibold tracking-tight text-[#111111]">Airel</span>
+                    </div>
+
+                    <div class="flex items-center rounded-md border border-[#EBEBEA] bg-[#FBFBFA] p-0.5 font-mono text-[10px]">
+                        @foreach (['en' => 'EN', 'id' => 'ID'] as $code => $label)
+                            <form method="POST" action="{{ route('locale.switch') }}">
+                                @csrf
+                                <input type="hidden" name="locale" value="{{ $code }}">
+                                <button
+                                    type="submit"
+                                    class="rounded px-2 py-0.5 font-medium transition {{ app()->getLocale() === $code ? 'bg-[#111111] text-[#FFFFFF]' : 'text-[#52525B] hover:text-[#111111]' }}"
+                                >{{ $label }}</button>
+                            </form>
+                        @endforeach
+                    </div>
                 </div>
-                <h1 class="text-xl font-semibold tracking-tight text-[#111111]">Sign in to your vault</h1>
-                <p class="mt-1.5 text-sm text-[#71717A]">Structured documents, bidirectional links, and Groq vault analysis.</p>
+                <h1 class="text-xl font-semibold tracking-tight text-[#111111]">{{ __('Sign in to your vault') }}</h1>
+                <p class="mt-1.5 text-sm text-[#71717A]">{{ __('Structured documents, bidirectional links, and Groq vault analysis.') }}</p>
             </header>
 
             <form method="POST" action="{{ route('login.demo') }}" class="mb-6">
@@ -26,14 +41,14 @@
                     type="submit"
                     class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#27272A] active:bg-[#09090B]"
                 >
-                    <span>Sign in as Demo User</span>
+                    <span>{{ __('Sign in as Demo User') }}</span>
                     <span class="rounded bg-[#27272A] px-1.5 py-0.5 font-mono text-[11px] text-[#E4E4E7]">demo@airel.test</span>
                 </button>
             </form>
 
             <div class="relative mb-6 flex items-center" role="separator">
                 <div class="flex-grow border-t border-[#EBEBEA]"></div>
-                <span class="mx-3 font-mono text-[11px] uppercase tracking-wider text-[#71717A]">or with email</span>
+                <span class="mx-3 font-mono text-[11px] uppercase tracking-wider text-[#71717A]">{{ __('or with email') }}</span>
                 <div class="flex-grow border-t border-[#EBEBEA]"></div>
             </div>
 
@@ -41,7 +56,7 @@
                 @csrf
 
                 <div>
-                    <label for="email" class="mb-1.5 block text-xs font-medium text-[#111111]">Email address</label>
+                    <label for="email" class="mb-1.5 block text-xs font-medium text-[#111111]">{{ __('Email address') }}</label>
                     <input
                         id="email"
                         name="email"
@@ -59,14 +74,14 @@
                 </div>
 
                 <div>
-                    <label for="password" class="mb-1.5 block text-xs font-medium text-[#111111]">Password</label>
+                    <label for="password" class="mb-1.5 block text-xs font-medium text-[#111111]">{{ __('Password') }}</label>
                     <input
                         id="password"
                         name="password"
                         type="password"
                         required
                         autocomplete="current-password"
-                        placeholder="Enter your password"
+                        placeholder="{{ __('Enter your password') }}"
                         class="min-h-[44px] w-full rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111]"
                     >
                     @error('password')
@@ -81,20 +96,20 @@
                         type="checkbox"
                         class="h-4 w-4 rounded border-[#D4D4D8] text-[#111111]"
                     >
-                    <span>Keep me signed in</span>
+                    <span>{{ __('Keep me signed in') }}</span>
                 </label>
 
                 <button
                     type="submit"
                     class="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[#111111] bg-[#FFFFFF] px-4 py-2.5 text-sm font-medium text-[#111111] transition hover:bg-[#F4F4F5] active:bg-[#EBEBEA]"
                 >
-                    Sign in
+                    {{ __('Sign in') }}
                 </button>
             </form>
 
             <footer class="mt-6 border-t border-[#EBEBEA] pt-5 text-center text-xs text-[#71717A]">
-                New to Airel?
-                <a href="{{ route('register') }}" class="font-medium text-[#111111] underline underline-offset-4 hover:text-[#52525B]">Create an account</a>
+                {{ __('New to Airel?') }}
+                <a href="{{ route('register') }}" class="font-medium text-[#111111] underline underline-offset-4 hover:text-[#52525B]">{{ __('Create an account') }}</a>
             </footer>
         </div>
     </main>

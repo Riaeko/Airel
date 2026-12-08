@@ -22,13 +22,13 @@
     {{-- AI Sidebar Header --}}
     <div class="flex items-center justify-between border-b border-[#EBEBEA] px-4 py-3.5">
         <div>
-            <h2 class="text-xs font-semibold tracking-tight text-[#111111]">Groq Vault Co-Pilot</h2>
+            <h2 class="text-xs font-semibold tracking-tight text-[#111111]">{{ __('Groq Vault Co-Pilot') }}</h2>
             <p class="mt-0.5 font-mono text-[10px] text-[#71717A]">Provider: groq / persistent</p>
         </div>
         <button
             type="button"
             @click="toggleRightSidebar()"
-            aria-label="Collapse Vault AI sidebar"
+            aria-label="{{ __('Close') }}"
             title="Hide Vault AI sidebar (Ctrl+Shift+\)"
             class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
         >
@@ -47,8 +47,8 @@
                 @disabled(! $this->activePage)
                 class="flex min-h-[38px] w-full items-center justify-between rounded-lg bg-[#111111] px-3 py-2 text-left text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A] disabled:opacity-50"
             >
-                <span wire:loading.remove wire:target="synthesizeActivePage">Synthesize & Extract Key Concepts</span>
-                <span wire:loading wire:target="synthesizeActivePage">Synthesizing note...</span>
+                <span wire:loading.remove wire:target="synthesizeActivePage">{{ __('Synthesize & Extract Key Concepts') }}</span>
+                <span wire:loading wire:target="synthesizeActivePage">{{ __('Synthesizing note...') }}</span>
             </button>
 
             <button
@@ -59,8 +59,8 @@
                 @disabled(! $this->activePage)
                 class="flex min-h-[38px] w-full items-center justify-between rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-3 py-2 text-left text-xs font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5] disabled:opacity-50"
             >
-                <span wire:loading.remove wire:target="suggestMissingLinks">Auto-Suggest Missing [[Wiki-Links]]</span>
-                <span wire:loading wire:target="suggestMissingLinks">Scanning vault titles...</span>
+                <span wire:loading.remove wire:target="suggestMissingLinks">{{ __('Auto-Suggest Missing [[Wiki-Links]]') }}</span>
+                <span wire:loading wire:target="suggestMissingLinks">{{ __('Scanning vault titles...') }}</span>
             </button>
 
             <div class="grid grid-cols-2 gap-1.5">
@@ -72,8 +72,8 @@
                     @disabled(! $this->activePage)
                     class="flex min-h-[36px] items-center justify-center rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5] disabled:opacity-50"
                 >
-                    <span wire:loading.remove wire:target="structureActiveNote">Structure Notes</span>
-                    <span wire:loading wire:target="structureActiveNote">Rewriting...</span>
+                    <span wire:loading.remove wire:target="structureActiveNote">{{ __('Structure Notes') }}</span>
+                    <span wire:loading wire:target="structureActiveNote">{{ __('Rewriting...') }}</span>
                 </button>
 
                 <button
@@ -84,8 +84,8 @@
                     @disabled(! $this->activePage)
                     class="flex min-h-[36px] items-center justify-center rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5] disabled:opacity-50"
                 >
-                    <span wire:loading.remove wire:target="generateStudyFlashcards">Flashcards</span>
-                    <span wire:loading wire:target="generateStudyFlashcards">Building...</span>
+                    <span wire:loading.remove wire:target="generateStudyFlashcards">{{ __('Flashcards') }}</span>
+                    <span wire:loading wire:target="generateStudyFlashcards">{{ __('Building...') }}</span>
                 </button>
             </div>
         </div>
@@ -102,14 +102,14 @@
 
         {{-- AI Structured Rewrite Preview --}}
         @if ($structuredDraft)
-            <section aria-label="Structured note draft" class="rounded-lg border border-[#111111] bg-[#FFFFFF] p-3">
+            <section aria-label="{{ __('Structured Draft') }}" class="rounded-lg border border-[#111111] bg-[#FFFFFF] p-3">
                 <div class="mb-2 flex items-center justify-between">
-                    <h3 class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#111111]">Structured Draft</h3>
+                    <h3 class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#111111]">{{ __('Structured Draft') }}</h3>
                     <button
                         type="button"
                         wire:click="dismissStructuredDraft"
                         class="text-[11px] text-[#71717A] hover:text-[#111111]"
-                    >Dismiss</button>
+                    >{{ __('Dismiss') }}</button>
                 </div>
                 <pre class="max-h-48 overflow-y-auto whitespace-pre-wrap rounded border border-[#EBEBEA] bg-[#FBFBFA] p-2.5 font-mono text-[11px] leading-relaxed text-[#111111]">{{ $structuredDraft }}</pre>
                 <div class="mt-2.5 flex items-center gap-1.5">
@@ -117,34 +117,34 @@
                         type="button"
                         wire:click="applyStructuredDraft('replace')"
                         class="flex-1 rounded bg-[#111111] px-2.5 py-1.5 text-[11px] font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
-                    >Replace Note</button>
+                    >{{ __('Replace Note') }}</button>
                     <button
                         type="button"
                         wire:click="applyStructuredDraft('append')"
                         class="rounded border border-[#EBEBEA] px-2.5 py-1.5 text-[11px] font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
-                    >Append</button>
+                    >{{ __('Append') }}</button>
                 </div>
             </section>
         @endif
 
         {{-- Interactive Study Flashcards --}}
         @if (! empty($flashcards))
-            <section aria-label="Study flashcards">
+            <section aria-label="{{ __('Study Flashcards') }}">
                 <div class="mb-2 flex items-center justify-between">
                     <h3 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
-                        Study Flashcards ({{ count($flashcards) }})
+                        {{ __('Study Flashcards') }} ({{ count($flashcards) }})
                     </h3>
                     <div class="flex items-center gap-2">
                         <button
                             type="button"
                             wire:click="appendFlashcardsToNote"
                             class="font-mono text-[10px] font-medium text-[#111111] underline underline-offset-2 hover:text-[#52525B]"
-                        >+ Append</button>
+                        >{{ __('+ Append') }}</button>
                         <button
                             type="button"
                             wire:click="dismissFlashcards"
                             class="text-[11px] text-[#71717A] hover:text-[#111111]"
-                        >Close</button>
+                        >{{ __('Close') }}</button>
                     </div>
                 </div>
 
@@ -163,7 +163,7 @@
                                 <span class="text-xs font-medium leading-snug text-[#111111]">
                                     Q{{ $cardIndex + 1 }}: {{ $card['question'] }}
                                 </span>
-                                <span class="shrink-0 font-mono text-[10px] text-[#71717A]" x-text="flipped ? 'Hide' : 'Flip'"></span>
+                                <span class="shrink-0 font-mono text-[10px] text-[#71717A]" x-text="flipped ? @js(__('Hide')) : @js(__('Flip'))"></span>
                             </button>
                             <p
                                 x-show="flipped"
@@ -179,9 +179,9 @@
         @endif
 
         {{-- Cached AI Insight Card --}}
-        <section aria-label="Note synthesis">
+        <section aria-label="{{ __('Synthesis') }}">
             <div class="mb-2 flex items-center justify-between">
-                <h3 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Synthesis</h3>
+                <h3 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Synthesis') }}</h3>
                 @if ($insight?->generated_at)
                     <span class="font-mono text-[10px] text-[#71717A]">{{ $insight->generated_at->diffForHumans() }}</span>
                 @endif
@@ -193,7 +193,7 @@
 
                     @if (! empty($insight->key_concepts))
                         <div class="mt-3 border-t border-[#EBEBEA] pt-2.5">
-                            <p class="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">Key Concepts</p>
+                            <p class="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">{{ __('Key Concepts') }}</p>
                             <div class="flex flex-wrap gap-1.5">
                                 @foreach ($insight->key_concepts as $concept)
                                     <span class="rounded border border-[#EBEBEA] bg-[#FBFBFA] px-2 py-0.5 font-mono text-[11px] text-[#111111]">
@@ -207,23 +207,23 @@
             @else
                 <div class="rounded-lg border border-dashed border-[#EBEBEA] bg-[#FFFFFF] px-3.5 py-4">
                     <p class="text-xs text-[#71717A]">
-                        Run synthesis on the active note to cache an executive summary and extracted key concepts.
+                        {{ __('Run synthesis on the active note to cache an executive summary and extracted key concepts.') }}
                     </p>
                 </div>
             @endif
         </section>
 
         {{-- Suggested Missing Wiki-Links --}}
-        <section aria-label="Suggested wiki-links">
+        <section aria-label="{{ __('Suggested Links') }}">
             <div class="mb-2 flex items-center justify-between">
-                <h3 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Suggested Links</h3>
+                <h3 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Suggested Links') }}</h3>
                 <span class="font-mono text-[10px] text-[#71717A]">{{ count($suggestedLinks) }}</span>
             </div>
 
             @if (empty($suggestedLinks))
                 <div class="rounded-lg border border-dashed border-[#EBEBEA] bg-[#FFFFFF] px-3.5 py-4">
                     <p class="text-xs text-[#71717A]">
-                        Click "Auto-Suggest Missing [[Wiki-Links]]" to discover unlinked notes in this workspace.
+                        {{ __('Click "Auto-Suggest Missing [[Wiki-Links]]" to discover unlinked notes in this workspace.') }}
                     </p>
                 </div>
             @else
@@ -237,7 +237,7 @@
                                     wire:click="insertSuggestedLink(@js($suggestion['title']))"
                                     class="shrink-0 rounded border border-[#111111] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111111] transition hover:bg-[#111111] hover:text-[#FFFFFF]"
                                 >
-                                    + Insert Link
+                                    {{ __('+ Insert Link') }}
                                 </button>
                             </div>
                             <p class="mt-1.5 text-[11px] leading-relaxed text-[#52525B]">
@@ -250,15 +250,15 @@
         </section>
 
         {{-- Ask Your Vault Mini-Chat (Persisted) --}}
-        <section aria-label="Ask your vault" class="border-t border-[#EBEBEA] pt-4">
+        <section aria-label="{{ __('Ask Your Vault') }}" class="border-t border-[#EBEBEA] pt-4">
             <div class="mb-2 flex items-center justify-between">
-                <h3 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">Ask Your Vault</h3>
+                <h3 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Ask Your Vault') }}</h3>
                 @if (! empty($chatHistory))
                     <button
                         type="button"
                         wire:click="clearChat"
                         class="text-[11px] text-[#71717A] hover:text-[#111111]"
-                    >Clear</button>
+                    >{{ __('Clear') }}</button>
                 @endif
             </div>
 
@@ -266,13 +266,13 @@
                 @forelse ($chatHistory as $entry)
                     <div class="rounded-lg border px-3 py-2.5 text-xs leading-relaxed {{ $entry['role'] === 'user' ? 'border-[#EBEBEA] bg-[#F4F4F5] text-[#111111]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111]' }}">
                         <p class="mb-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                            {{ $entry['role'] === 'user' ? 'You' : 'Vault Co-Pilot' }}
+                            {{ $entry['role'] === 'user' ? __('You') : __('Vault Co-Pilot') }}
                         </p>
                         <div class="space-y-1.5">{!! $entry['html'] !!}</div>
                     </div>
                 @empty
                     <p class="text-xs text-[#71717A]">
-                        Ask any question across your workspace notes. Citations appear as clickable [[Page Title]] pills and chat history persists across reloads.
+                        {{ __('Ask any question across your workspace notes. Citations appear as clickable [[Page Title]] pills and chat history persists across reloads.') }}
                     </p>
                 @endforelse
 
@@ -282,8 +282,8 @@
                     role="status"
                     class="rounded-lg border border-dashed border-[#EBEBEA] bg-[#FFFFFF] px-3 py-2.5 text-xs text-[#52525B]"
                 >
-                    <p class="mb-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">Vault Co-Pilot</p>
-                    <p>Searching vault and drafting answer...</p>
+                    <p class="mb-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">{{ __('Vault Co-Pilot') }}</p>
+                    <p>{{ __('Searching vault and drafting answer...') }}</p>
                 </div>
             </div>
         </section>
@@ -291,13 +291,13 @@
 
     {{-- Sticky Ask Your Vault Input --}}
     <form wire:submit="askVault" @submit="scrollChatToBottom()" class="border-t border-[#EBEBEA] bg-[#FBFBFA] p-3">
-        <label for="vault-question-input" class="sr-only">Ask a question across your vault notes</label>
+        <label for="vault-question-input" class="sr-only">{{ __('Ask across all notes...') }}</label>
         <div class="flex items-center gap-1.5">
             <input
                 id="vault-question-input"
                 type="text"
                 wire:model="vaultQuestion"
-                placeholder="Ask across all notes..."
+                placeholder="{{ __('Ask across all notes...') }}"
                 class="min-h-[38px] min-w-0 flex-1 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111]"
             >
             <button
@@ -306,7 +306,7 @@
                 wire:target="askVault"
                 class="min-h-[38px] shrink-0 rounded-md bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A] disabled:opacity-50"
             >
-                <span wire:loading.remove wire:target="askVault">Ask</span>
+                <span wire:loading.remove wire:target="askVault">{{ __('Ask') }}</span>
                 <span wire:loading wire:target="askVault">...</span>
             </button>
         </div>

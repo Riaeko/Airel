@@ -115,3 +115,34 @@ it('updates account profile and password with current password verification', fu
         ->and($user->email)->toBe('ariela@airel.test')
         ->and(Hash::check('new-secure-pass1', $user->password))->toBeTrue();
 });
+
+it('switches application language between English and Bahasa Indonesia persistently', function (): void {
+    // Guest switching language on login page
+    $this->post(route('locale.switch'), ['locale' => 'id'])
+        ->assertRedirect();
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('Masuk sebagai Pengguna Demo');
+
+    // Authenticated user switching locale inside Settings
+    $user = User::factory()->create(['locale' => 'en']);
+    $workspace = Workspace::factory()->for($user)->create();
+
+    Livewire::actingAs($user)
+        ->test(WorkspaceShell::class, ['workspace' => $workspace])
+        ->call('openSettingsModal', 'workspace')
+        ->call('updateLocale', 'id')
+        ->assertSet('settingsLocale', 'id')
+        ->assertSee('Graf Pengetahuan')
+        ->assertSee('Tabel & Kanban');
+
+    expect($user->fresh()->locale)->toBe('id');
+
+    // Fresh HTTP load must respect persisted user locale via SetLocale middleware
+    $this->actingAs($user->fresh())
+        ->get(route('workspace'))
+        ->assertOk()
+        ->assertSee('Graf Pengetahuan')
+        ->assertSee('Pengaturan');
+});

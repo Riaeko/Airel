@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -81,6 +83,9 @@ class AuthController extends Controller
         $user = User::query()->create([
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'locale' => in_array($request->session()->get('locale'), ['en', 'id'], true)
+                ? $request->session()->get('locale')
+                : 'en',
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -100,6 +105,27 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    public function switchLocale(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'locale' => ['required', 'string', 'in:en,id'],
+        ]);
+
+        $locale = $validated['locale'];
+        $request->session()->put('locale', $locale);
+
+        if (Auth::check()) {
+            /** @var User $user */
+            $user = Auth::user();
+            $user->update(['locale' => $locale]);
+        }
+
+        App::setLocale($locale);
+        Carbon::setLocale($locale);
+
+        return back();
     }
 
     private function ensureWorkspaceExists(User $user): void

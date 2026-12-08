@@ -21,7 +21,7 @@
                 x-model="query"
                 @input="selectedIndex = 0"
                 @keydown="onPaletteKeydown($event)"
-                placeholder="Jump to note, switch view, or run Groq action..."
+                placeholder="{{ __('Type a command or search notes...') }}"
                 class="w-full border-0 bg-transparent text-sm text-[#111111] placeholder:text-[#71717A] focus:outline-none"
             >
             <kbd class="ml-2 shrink-0 rounded border border-[#EBEBEA] bg-[#FBFBFA] px-1.5 py-0.5 font-mono text-[10px] text-[#71717A]">ESC</kbd>
@@ -29,7 +29,7 @@
 
         <div class="max-h-[360px] overflow-y-auto p-2">
             <template x-if="items.length === 0">
-                <p class="px-3 py-8 text-center text-xs text-[#71717A]">No matching notes or commands.</p>
+                <p class="px-3 py-8 text-center text-xs text-[#71717A]">{{ __('No matching notes or commands.') }}</p>
             </template>
 
             <ul role="listbox" class="space-y-0.5">

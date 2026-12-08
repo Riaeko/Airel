@@ -10,16 +10,16 @@ enum SharePermission: string
     public function label(): string
     {
         return match ($this) {
-            self::View => 'Can View',
-            self::Edit => 'Can Edit',
+            self::View => __('Can View'),
+            self::Edit => __('Can Edit'),
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::View => 'Anyone with the link can read this note.',
-            self::Edit => 'Anyone with the link can edit title, Markdown, and checklists.',
+            self::View => __('Anyone with the link can read this note.'),
+            self::Edit => __('Anyone with the link can edit title, Markdown, and checklists.'),
         };
     }
 }

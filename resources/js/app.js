@@ -574,6 +574,8 @@ function createAirelCommandPalette(initialPages, exportZipUrl) {
                 { id: 'act-settings', group: 'Settings', icon: '⚙', label: 'Open Workspace & Account Settings', meta: 'Settings', run: () => this.$wire.openSettingsModal('workspace') },
                 { id: 'act-settings-sharing', group: 'Settings', icon: '↗', label: 'Manage Shared Links', meta: 'Settings', run: () => this.$wire.openSettingsModal('sharing') },
                 { id: 'act-settings-tags', group: 'Settings', icon: '#', label: 'Manage Workspace Tags', meta: 'Settings', run: () => this.$wire.openSettingsModal('tags') },
+                { id: 'act-lang-id', group: 'Language', icon: 'ID', label: 'Ganti Bahasa ke Bahasa Indonesia', meta: 'Bahasa', run: () => this.$wire.updateLocale('id') },
+                { id: 'act-lang-en', group: 'Language', icon: 'EN', label: 'Switch Language to English', meta: 'Language', run: () => this.$wire.updateLocale('en') },
                 { id: 'act-daily', group: 'Actions', icon: '📅', label: "Open Today's Daily Note", meta: 'Daily', run: () => this.$wire.openOrCreateDailyNote() },
                 { id: 'act-new', group: 'Actions', icon: '+', label: 'Create Blank Note', meta: 'New', run: () => this.$wire.createPage() },
                 { id: 'act-tpl-meeting', group: 'Templates', icon: '🗓️', label: 'New Meeting Notes', meta: 'Template', run: () => this.$wire.createPageFromTemplate('meeting') },

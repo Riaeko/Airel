@@ -1,15 +1,15 @@
 @if (! $this->activePage)
     <div class="flex h-full flex-col items-center justify-center px-6 py-20 text-center">
-        <h1 class="text-lg font-semibold text-[#111111]">No note selected</h1>
+        <h1 class="text-lg font-semibold text-[#111111]">{{ __('No note selected') }}</h1>
         <p class="mt-1.5 max-w-sm text-sm text-[#71717A]">
-            Pick a page from the sidebar or start a new document to link concepts with double brackets.
+            {{ __('Pick a page from the sidebar or start a new document to link concepts with double brackets.') }}
         </p>
         <button
             type="button"
             wire:click="createPage"
             class="mt-5 min-h-[44px] rounded-lg bg-[#111111] px-4 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
         >
-            + Create First Page
+            {{ __('+ Create First Page') }}
         </button>
     </div>
 @else
@@ -55,9 +55,9 @@
                 >
                     @if ($page->isShared())
                         <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
-                        <span>Shared</span>
+                        <span>{{ __('Shared') }}</span>
                     @else
-                        <span>Share</span>
+                        <span>{{ __('Share') }}</span>
                     @endif
                 </button>
                 <button
@@ -65,28 +65,28 @@
                     wire:click="togglePin({{ $page->id }})"
                     class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
-                    {{ $page->is_pinned ? 'Pinned' : 'Pin' }}
+                    {{ $page->is_pinned ? __('Pinned') : __('Pin') }}
                 </button>
                 <button
                     type="button"
                     wire:click="createPage({{ $page->id }})"
                     class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
-                    + Sub-Page
+                    {{ __('+ Sub-Page') }}
                 </button>
                 <a
                     href="{{ route('page.export', [$workspace, $page]) }}"
                     class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
-                    Export .md
+                    {{ __('Export .md') }}
                 </a>
                 <button
                     type="button"
                     wire:click="requestDeletePage({{ $page->id }})"
-                    aria-label="Delete {{ $page->title }}"
+                    aria-label="{{ __('Delete') }} {{ $page->title }}"
                     class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
                 >
-                    Delete
+                    {{ __('Delete') }}
                 </button>
             </div>
         </div>
@@ -95,9 +95,9 @@
         <section aria-label="Page properties" class="mt-6 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] px-4 py-3">
             <dl class="grid grid-cols-1 gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2">
                 <div class="flex items-center gap-3">
-                    <dt class="w-24 shrink-0 text-[#71717A]">Status</dt>
+                    <dt class="w-24 shrink-0 text-[#71717A]">{{ __('Status') }}</dt>
                     <dd class="flex-1">
-                        <label for="page-status-select" class="sr-only">Page status</label>
+                        <label for="page-status-select" class="sr-only">{{ __('Status') }}</label>
                         <select
                             id="page-status-select"
                             wire:model.live="pageStatus"
@@ -111,9 +111,9 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <dt class="w-24 shrink-0 text-[#71717A]">Category</dt>
+                    <dt class="w-24 shrink-0 text-[#71717A]">{{ __('Category') }}</dt>
                     <dd class="flex-1">
-                        <label for="page-category-select" class="sr-only">Page category</label>
+                        <label for="page-category-select" class="sr-only">{{ __('Category') }}</label>
                         <select
                             id="page-category-select"
                             wire:model.live="pageCategory"
@@ -127,31 +127,31 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <dt class="w-24 shrink-0 text-[#71717A]">Connections</dt>
+                    <dt class="w-24 shrink-0 text-[#71717A]">{{ __('Connections') }}</dt>
                     <dd class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
                         <span class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 text-[#111111]">
-                            Outgoing: {{ $outgoingCount }}
+                            {{ __('Outgoing') }}: {{ $outgoingCount }}
                         </span>
                         <span class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 text-[#111111]">
-                            Backlinks: {{ $incomingCount }}
+                            {{ __('Backlinks') }}: {{ $incomingCount }}
                         </span>
                         @if ($outgoingCount + $incomingCount === 0)
                             <span class="rounded border border-dashed border-[#B45309] bg-[#FFFBEB] px-2 py-0.5 text-[#92400E]">
-                                Orphan note
+                                {{ __('Orphan note') }}
                             </span>
                         @endif
                     </dd>
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <dt class="w-24 shrink-0 text-[#71717A]">Updated</dt>
+                    <dt class="w-24 shrink-0 text-[#71717A]">{{ __('Updated') }}</dt>
                     <dd class="font-mono text-[11px] text-[#52525B]">
-                        {{ $page->last_edited_at ? $page->last_edited_at->diffForHumans() : 'Just now' }}
+                        {{ $page->last_edited_at ? $page->last_edited_at->diffForHumans() : __('Just now') }}
                     </dd>
                 </div>
 
                 <div class="flex items-start gap-3 border-t border-[#EBEBEA] pt-1 sm:col-span-2">
-                    <dt class="w-24 shrink-0 pt-1 text-[#71717A]">Tags</dt>
+                    <dt class="w-24 shrink-0 pt-1 text-[#71717A]">{{ __('Tags') }}</dt>
                     <dd class="flex flex-1 flex-wrap items-center gap-1.5">
                         @foreach ($this->workspaceTags as $tag)
                             @php $isAttached = in_array($tag->id, $attachedTagIds, true); @endphp
@@ -167,13 +167,13 @@
                         @endforeach
 
                         <form wire:submit="createAndAttachTag" class="inline-flex items-center gap-1">
-                            <label for="new-tag-input" class="sr-only">Add tag</label>
+                            <label for="new-tag-input" class="sr-only">{{ __('+ Add tag') }}</label>
                             <input
                                 id="new-tag-input"
                                 type="text"
                                 wire:model="newTagName"
-                                placeholder="+ Add tag"
-                                class="w-24 rounded border border-dashed border-[#D4D4D8] bg-[#FFFFFF] px-2 py-0.5 text-[11px] text-[#111111] placeholder:text-[#71717A] focus:border-[#111111]"
+                                placeholder="{{ __('+ Add tag') }}"
+                                class="w-28 rounded border border-dashed border-[#D4D4D8] bg-[#FFFFFF] px-2 py-0.5 text-[11px] text-[#111111] placeholder:text-[#71717A] focus:border-[#111111]"
                             >
                         </form>
                     </dd>
@@ -192,39 +192,39 @@
                     >
                         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                             <label for="markdown-editor" class="font-mono text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
-                                Markdown Source
+                                {{ __('Markdown Source') }}
                             </label>
                             <div class="flex items-center gap-1" role="toolbar" aria-label="Markdown formatting">
                                 <button
                                     type="button"
                                     @click="insertLinePrefix('## ')"
-                                    title="Insert heading"
+                                    title="H2"
                                     class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                                 >H2</button>
                                 <button
                                     type="button"
                                     @click="wrapSelection('**', '**', 'bold text')"
-                                    title="Bold text"
+                                    title="Bold"
                                     class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                                 >B</button>
                                 <button
                                     type="button"
                                     @click="wrapSelection('`', '`', 'code')"
-                                    title="Inline code"
+                                    title="Code"
                                     class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                                 >&lt;/&gt;</button>
                                 <button
                                     type="button"
                                     @click="insertLinePrefix('- [ ] ')"
-                                    title="Insert task checkbox"
+                                    title="{{ __('Task') }}"
                                     class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
-                                >Task</button>
+                                >{{ __('Task') }}</button>
                                 <button
                                     type="button"
                                     @click="triggerWikiLink()"
-                                    title="Insert wiki-link"
+                                    title="{{ __('Insert [[Wiki-Link]]') }}"
                                     class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
-                                >[[Link]]</button>
+                                >{{ __('[[Link]]') }}</button>
                             </div>
                         </div>
 
@@ -237,7 +237,7 @@
                             @click="checkAutocomplete()"
                             @keydown="onEditorKeydown($event)"
                             rows="18"
-                            placeholder="Write Markdown notes here. Type [[ to autocomplete links to any page..."
+                            placeholder="{{ __('Write Markdown notes here. Type [[ to autocomplete links to any page...') }}"
                             class="min-h-[420px] w-full resize-y rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-4 font-mono text-[13px] leading-relaxed text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111] focus:bg-[#FFFFFF]"
                         ></textarea>
 
@@ -247,12 +247,12 @@
                             x-cloak
                             @click.outside="acOpen = false"
                             role="listbox"
-                            aria-label="Wiki-link suggestions"
+                            aria-label="{{ __('Insert [[Wiki-Link]]') }}"
                             class="mt-1.5 overflow-hidden rounded-lg border border-[#EBEBEA] bg-[#FFFFFF]"
                         >
                             <div class="flex items-center justify-between border-b border-[#EBEBEA] bg-[#FBFBFA] px-3 py-1.5 font-mono text-[10px] text-[#71717A]">
-                                <span>Insert [[Wiki-Link]]</span>
-                                <span>↑↓ Select · Enter Insert · Esc Close</span>
+                                <span>{{ __('Insert [[Wiki-Link]]') }}</span>
+                                <span>↑↓ · Enter · Esc</span>
                             </div>
 
                             <template x-if="acMatches.length === 0">
@@ -288,16 +288,16 @@
                     <div class="flex flex-col">
                         <div class="mb-2 flex items-center justify-between">
                             <span class="font-mono text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
-                                Live Preview
+                                {{ __('Live Preview') }}
                             </span>
-                            <span class="font-mono text-[11px] text-[#71717A]">Click pills or checkboxes</span>
+                            <span class="font-mono text-[11px] text-[#71717A]">{{ __('Click pills or checkboxes') }}</span>
                         </div>
                         <div
                             @change="const cb = $event.target.closest('[data-task-index]'); if (cb) { $wire.toggleTaskCheckbox(Number(cb.dataset.taskIndex)); }"
                             class="airel-prose min-h-[420px] rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] p-5 text-sm leading-7 text-[#111111]"
                         >
                             @if (trim($pageContent) === '')
-                                <p class="text-sm text-[#71717A]">Start writing in the Markdown editor to preview formatted text, checklists, and interactive wiki-links.</p>
+                                <p class="text-sm text-[#71717A]">{{ __('Start writing in the Markdown editor to preview formatted text, checklists, and interactive wiki-links.') }}</p>
                             @else
                                 {!! $this->renderedPreviewHtml !!}
                             @endif
@@ -308,11 +308,11 @@
         </section>
 
         {{-- Obsidian Incoming Backlinks Grid --}}
-        <section aria-label="Incoming backlinks" class="mt-10 border-t border-[#EBEBEA] pt-6">
+        <section aria-label="{{ __('Incoming Backlinks') }}" class="mt-10 border-t border-[#EBEBEA] pt-6">
             <div class="mb-4 flex items-center justify-between">
                 <div>
-                    <h2 class="text-sm font-semibold text-[#111111]">Incoming Backlinks</h2>
-                    <p class="mt-0.5 text-xs text-[#71717A]">Notes across {{ $workspace->name }} citing this page.</p>
+                    <h2 class="text-sm font-semibold text-[#111111]">{{ __('Incoming Backlinks') }}</h2>
+                    <p class="mt-0.5 text-xs text-[#71717A]">{{ __('Notes across :workspace citing this page.', ['workspace' => $workspace->name]) }}</p>
                 </div>
                 <span class="rounded border border-[#EBEBEA] bg-[#FBFBFA] px-2 py-0.5 font-mono text-xs text-[#111111]">
                     {{ $incomingCount }}
@@ -321,9 +321,9 @@
 
             @if ($page->incomingLinks->isEmpty())
                 <div class="rounded-lg border border-dashed border-[#EBEBEA] bg-[#FBFBFA] px-4 py-6 text-center">
-                    <p class="text-xs font-medium text-[#111111]">No incoming backlinks yet</p>
+                    <p class="text-xs font-medium text-[#111111]">{{ __('No incoming backlinks yet') }}</p>
                     <p class="mt-1 text-xs text-[#71717A]">
-                        Mention <code class="rounded bg-[#EBEBEA] px-1.5 py-0.5 font-mono text-[11px] text-[#111111]">[[{{ $page->title }}]]</code> in another note, or use Auto-Suggest Links in the Vault AI sidebar.
+                        {{ __('Mention [[title]] in another note, or use Auto-Suggest Links in the Vault AI sidebar.') }}
                     </p>
                 </div>
             @else

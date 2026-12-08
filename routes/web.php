@@ -14,6 +14,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('/s/{token}', SharedPageView::class)->name('pages.shared');
+Route::post('/locale', [AuthController::class, 'switchLocale'])->name('locale.switch');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

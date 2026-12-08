@@ -12,10 +12,10 @@ enum PageStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Draft',
-            self::InProgress => 'In Progress',
-            self::Review => 'In Review',
-            self::Completed => 'Completed',
+            self::Draft => __('Draft'),
+            self::InProgress => __('In Progress'),
+            self::Review => __('In Review'),
+            self::Completed => __('Completed'),
         };
     }
 

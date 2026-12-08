@@ -13,7 +13,9 @@ use App\Services\PageTemplateService;
 use App\Services\VaultChatStore;
 use App\Services\VaultCopilotService;
 use App\Services\WikiLinkSyncService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -116,6 +118,8 @@ class WorkspaceShell extends Component
 
     public string $settingsTab = 'workspace';
 
+    public string $settingsLocale = 'en';
+
     public string $settingsWorkspaceName = '';
 
     public string $settingsProfileName = '';
@@ -168,6 +172,10 @@ class WorkspaceShell extends Component
     {
         /** @var User $user */
         $user = Auth::user();
+
+        $this->settingsLocale = in_array($user->locale, ['en', 'id'], true)
+            ? $user->locale
+            : app()->getLocale();
 
         if ($workspace instanceof Workspace && $workspace->exists && $workspace->user_id === $user->id) {
             $this->workspace = $workspace;
@@ -672,6 +680,7 @@ class WorkspaceShell extends Component
         $user = Auth::user();
 
         $this->settingsTab = in_array($tab, ['workspace', 'sharing', 'tags', 'account'], true) ? $tab : 'workspace';
+        $this->settingsLocale = in_array($user->locale, ['en', 'id'], true) ? $user->locale : app()->getLocale();
         $this->settingsWorkspaceName = $this->workspace->name;
         $this->settingsProfileName = $user->name;
         $this->settingsProfileEmail = $user->email;
@@ -702,6 +711,27 @@ class WorkspaceShell extends Component
             $this->confirmingDeleteWorkspace = false;
             $this->resetValidation();
         }
+    }
+
+    public function updateLocale(string $locale): void
+    {
+        if (! in_array($locale, ['en', 'id'], true)) {
+            return;
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+        $user->update(['locale' => $locale]);
+        session(['locale' => $locale]);
+
+        App::setLocale($locale);
+        Carbon::setLocale($locale);
+
+        $this->settingsLocale = $locale;
+        $this->saveIndicator = __('Saved');
+        $this->settingsNotice = __('Language updated.');
+        $this->settingsNoticeIsError = false;
+        $this->flushComputedAndNotifyGraph();
     }
 
     public function renameWorkspace(): void
