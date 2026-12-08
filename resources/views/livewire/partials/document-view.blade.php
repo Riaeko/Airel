@@ -81,6 +81,17 @@
                 >
                     {{ __('+ Sub-Page') }}
                 </button>
+                <label class="inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]">
+                    <span wire:loading.remove wire:target="subPageImportFiles">{{ __('Import Sub .md') }}</span>
+                    <span wire:loading wire:target="subPageImportFiles">{{ __('Importing...') }}</span>
+                    <input
+                        type="file"
+                        wire:model="subPageImportFiles"
+                        accept=".md,.markdown,.txt"
+                        multiple
+                        class="sr-only"
+                    >
+                </label>
                 <a
                     href="{{ route('page.export', [$workspace, $page]) }}"
                     class="shrink-0 whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
@@ -147,6 +158,23 @@
                                 {{ __('Orphan note') }}
                             </span>
                         @endif
+                    </dd>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <dt class="w-24 shrink-0 text-[#71717A]">{{ __('Parent') }}</dt>
+                    <dd class="flex-1">
+                        <label for="page-parent-select" class="sr-only">{{ __('Parent') }}</label>
+                        <select
+                            id="page-parent-select"
+                            wire:model.live="pageParentId"
+                            class="w-full max-w-[220px] rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-xs font-medium text-[#111111] transition hover:border-[#D4D4D8] focus:border-[#111111]"
+                        >
+                            <option value="">{{ __('Top level') }}</option>
+                            @foreach ($this->availableParentPages as $parentOpt)
+                                <option value="{{ $parentOpt['id'] }}">{{ $parentOpt['icon'] }} {{ $parentOpt['title'] }}</option>
+                            @endforeach
+                        </select>
                     </dd>
                 </div>
 

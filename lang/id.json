@@ -325,5 +325,20 @@
     "Active Sessions": "Sesi Aktif",
     "Sign out from all other browsers and devices while keeping this session active.": "Keluar dari semua browser dan perangkat lain tanpa mengeluarkan sesi ini.",
     "Sign out other devices": "Keluar dari perangkat lain",
-    "All other devices have been signed out.": "Semua perangkat lain telah dikeluarkan."
+    "All other devices have been signed out.": "Semua perangkat lain telah dikeluarkan.",
+
+    "Plan Order": "Urutan Rencana",
+    "Sort": "Urutkan",
+    "Custom Order": "Urutan Manual",
+    "Title A-Z": "Judul A-Z",
+    "Recently Updated": "Terbaru",
+    "By Status": "Status",
+    "Drag to reorder": "Geser untuk mengatur urutan",
+    "Move up": "Naikkan",
+    "Move down": "Turunkan",
+    "Node badge": "Angka catatan",
+    "Order #": "Urutan #",
+    "Import Sub .md": "Impor Sub",
+    "Parent": "Induk",
+    "Top level": "Halaman utama"
 }

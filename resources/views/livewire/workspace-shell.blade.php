@@ -255,7 +255,7 @@
 
         {{-- Nested Page Tree + Templates --}}
         <div class="mt-3 flex flex-1 flex-col overflow-hidden border-t border-[#EBEBEA]">
-            <div class="relative flex items-center justify-between px-4 py-2.5">
+            <div class="relative flex items-center justify-between px-4 pb-1.5 pt-2.5">
                 <span class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
                     {{ __('Pages') }} ({{ $this->workspaceStats['pages'] }})
                 </span>
@@ -303,6 +303,20 @@
                 </div>
             </div>
 
+            <div class="flex items-center justify-between gap-2 px-3 pb-2">
+                <label for="sidebar-page-sort" class="font-mono text-[10px] text-[#71717A]">{{ __('Sort') }}</label>
+                <select
+                    id="sidebar-page-sort"
+                    wire:model.live="pageSort"
+                    class="min-w-0 flex-1 rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#111111] focus:border-[#111111]"
+                >
+                    <option value="manual">{{ __('Custom Order') }}</option>
+                    <option value="title">{{ __('Title A-Z') }}</option>
+                    <option value="updated">{{ __('Recently Updated') }}</option>
+                    <option value="status">{{ __('By Status') }}</option>
+                </select>
+            </div>
+
             <div class="flex-1 overflow-y-auto px-2 pb-4">
                 @if ($this->rootPages->isEmpty())
                     <div class="mx-2 rounded-md border border-dashed border-[#EBEBEA] bg-[#FFFFFF] px-3 py-4 text-center">
@@ -327,12 +341,19 @@
                         @endif
                     </div>
                 @else
-                    <ul class="space-y-0.5" role="tree" aria-label="Workspace pages">
+                    <ul
+                        x-data="{ draggingId: null, dropTargetId: null, dropPosition: 'before' }"
+                        class="space-y-0.5"
+                        role="tree"
+                        aria-label="Workspace pages"
+                    >
                         @foreach ($this->rootPages as $treePage)
                             @include('livewire.partials.page-tree-item', [
                                 'node' => $treePage,
                                 'depth' => 0,
                                 'isSearchMode' => trim($search) !== '',
+                                'siblingIndex' => $loop->index,
+                                'siblingCount' => $loop->count,
                             ])
                         @endforeach
                     </ul>

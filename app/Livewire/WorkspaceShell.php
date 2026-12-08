@@ -51,6 +51,8 @@ class WorkspaceShell extends Component
 
     public string $search = '';
 
+    public string $pageSort = 'manual';
+
     public string $filterCategory = '';
 
     public string $filterTag = '';
@@ -66,6 +68,8 @@ class WorkspaceShell extends Component
     public string $pageStatus = 'draft';
 
     public string $pageCategory = 'General';
+
+    public string $pageParentId = '';
 
     public string $saveIndicator = 'Saved';
 
@@ -106,6 +110,9 @@ class WorkspaceShell extends Component
 
     /** @var array<int, TemporaryUploadedFile> */
     public array $importFiles = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $subPageImportFiles = [];
 
     public ?string $importNotice = null;
 
@@ -285,15 +292,27 @@ class WorkspaceShell extends Component
     #[Computed]
     public function rootPages(): Collection
     {
-        $columns = ['id', 'workspace_id', 'parent_id', 'title', 'slug', 'icon', 'is_pinned', 'position'];
+        $columns = ['id', 'workspace_id', 'parent_id', 'title', 'slug', 'icon', 'status', 'is_pinned', 'position', 'last_edited_at'];
+
+        $applySort = function ($query): void {
+            match ($this->pageSort) {
+                'title' => $query->orderByDesc('is_pinned')->orderBy('title')->orderBy('id'),
+                'updated' => $query->orderByDesc('is_pinned')->orderByDesc('last_edited_at')->orderBy('title'),
+                'status' => $query->orderByDesc('is_pinned')
+                    ->orderByRaw("CASE status WHEN 'in_progress' THEN 1 WHEN 'in_review' THEN 2 WHEN 'draft' THEN 3 WHEN 'completed' THEN 4 ELSE 5 END")
+                    ->orderBy('position')
+                    ->orderBy('title'),
+                default => $query->orderByDesc('is_pinned')->orderBy('position')->orderBy('id'),
+            };
+        };
 
         if (trim($this->search) !== '') {
-            $results = Page::query()
+            $query = Page::query()
                 ->inWorkspace($this->workspace)
                 ->search($this->search)
-                ->withCount(['incomingLinks', 'outgoingLinks'])
-                ->ordered()
-                ->get($columns);
+                ->withCount(['incomingLinks', 'outgoingLinks']);
+            $applySort($query);
+            $results = $query->get($columns);
 
             $results->each(fn (Page $page) => $page->setRelation('children', collect()));
 
@@ -301,11 +320,11 @@ class WorkspaceShell extends Component
         }
 
         // Load all workspace pages in ONE flat query (without longText content) and wire arbitrary-depth children in memory (zero N+1).
-        $allPages = Page::query()
+        $query = Page::query()
             ->inWorkspace($this->workspace)
-            ->withCount(['incomingLinks', 'outgoingLinks'])
-            ->ordered()
-            ->get($columns);
+            ->withCount(['incomingLinks', 'outgoingLinks']);
+        $applySort($query);
+        $allPages = $query->get($columns);
 
         $byParent = $allPages->groupBy('parent_id');
 
@@ -314,6 +333,28 @@ class WorkspaceShell extends Component
         }
 
         return $byParent->get(null, collect())->values();
+    }
+
+    /**
+     * Valid parent page options for the active page (excludes self and descendants to prevent cycles).
+     *
+     * @return list<array{id: int, title: string, icon: string}>
+     */
+    #[Computed]
+    public function availableParentPages(): array
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page) {
+            return [];
+        }
+
+        $blocked = array_flip([$page->id, ...$page->descendantIds()]);
+
+        return array_values(array_filter(
+            $this->workspacePageDirectory,
+            fn (array $entry): bool => ! isset($blocked[$entry['id']]),
+        ));
     }
 
     /**
@@ -549,10 +590,18 @@ class WorkspaceShell extends Component
 
         $built = app(PageTemplateService::class)->build($templateKey, $title);
         $count = Page::query()->inWorkspace($this->workspace)->count();
+        $maxSiblingPosition = (int) Page::query()
+            ->inWorkspace($this->workspace)
+            ->when(
+                $parentId === null,
+                fn ($q) => $q->whereNull('parent_id'),
+                fn ($q) => $q->where('parent_id', $parentId),
+            )
+            ->max('position');
 
         $angle = $count * 1.15;
-        $graphX = (int) round(460 + cos($angle) * (140 + ($count % 3) * 55));
-        $graphY = (int) round(290 + sin($angle) * (110 + ($count % 2) * 55));
+        $graphX = (int) round(560 + cos($angle) * (250 + ($count % 3) * 65));
+        $graphY = (int) round(320 + sin($angle) * (150 + ($count % 2) * 65));
 
         $page = Page::query()->create([
             'workspace_id' => $this->workspace->id,
@@ -562,9 +611,9 @@ class WorkspaceShell extends Component
             'status' => PageStatus::Draft,
             'category' => $built['category'],
             'is_pinned' => false,
-            'position' => $count + 1,
-            'graph_x' => max(80, min(860, $graphX)),
-            'graph_y' => max(70, min(520, $graphY)),
+            'position' => $maxSiblingPosition + 1,
+            'graph_x' => max(110, min(1010, $graphX)),
+            'graph_y' => max(60, min(595, $graphY)),
             'content' => $built['content'],
         ]);
 
@@ -597,19 +646,36 @@ class WorkspaceShell extends Component
 
     public function updatedImportFiles(): void
     {
-        if ($this->importFiles === []) {
+        $this->processMarkdownUploads($this->importFiles, null);
+        $this->importFiles = [];
+    }
+
+    public function updatedSubPageImportFiles(): void
+    {
+        $parentId = $this->activePage instanceof Page ? $this->activePage->id : null;
+        $this->processMarkdownUploads($this->subPageImportFiles, $parentId);
+        $this->subPageImportFiles = [];
+    }
+
+    /**
+     * @param  array<int, TemporaryUploadedFile>  $files
+     */
+    private function processMarkdownUploads(array $files, ?int $parentId): void
+    {
+        if ($files === []) {
             return;
         }
 
+        $field = $parentId !== null ? 'subPageImportFiles.*' : 'importFiles.*';
         $this->validate([
-            'importFiles.*' => ['file', 'max:2048'],
+            $field => ['file', 'max:2048'],
         ]);
 
         $portability = app(MarkdownPortabilityService::class);
         $syncService = app(WikiLinkSyncService::class);
         $imported = [];
 
-        foreach ($this->importFiles as $file) {
+        foreach ($files as $file) {
             $extension = strtolower($file->getClientOriginalExtension());
 
             if (! in_array($extension, ['md', 'markdown', 'txt'], true)) {
@@ -625,10 +691,9 @@ class WorkspaceShell extends Component
                 $this->workspace,
                 $file->getClientOriginalName(),
                 $raw,
+                $parentId,
             );
         }
-
-        $this->importFiles = [];
 
         if ($imported === []) {
             $this->importNotice = 'Please upload .md or .txt Markdown files.';
@@ -641,7 +706,58 @@ class WorkspaceShell extends Component
 
         $this->loadActivePage($imported[0]->fresh());
         $this->viewMode = 'document';
-        $this->importNotice = 'Imported '.count($imported).' Markdown note(s).';
+        $this->importNotice = $parentId !== null
+            ? 'Imported '.count($imported).' sub-page(s).'
+            : 'Imported '.count($imported).' Markdown note(s).';
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function updatedPageParentId(string $value): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $trimmed = trim($value);
+        $newParentId = $trimmed === '' ? null : (int) $trimmed;
+
+        if ($newParentId !== null) {
+            $blocked = [$page->id, ...$page->descendantIds()];
+            $parentExists = Page::query()
+                ->inWorkspace($this->workspace)
+                ->whereKey($newParentId)
+                ->exists();
+
+            if (! $parentExists || in_array($newParentId, $blocked, true)) {
+                $this->pageParentId = $page->parent_id !== null ? (string) $page->parent_id : '';
+
+                return;
+            }
+        }
+
+        if ($page->parent_id === $newParentId) {
+            return;
+        }
+
+        $maxPosition = (int) Page::query()
+            ->inWorkspace($this->workspace)
+            ->when(
+                $newParentId === null,
+                fn ($q) => $q->whereNull('parent_id'),
+                fn ($q) => $q->where('parent_id', $newParentId),
+            )
+            ->whereKeyNot($page->id)
+            ->max('position');
+
+        $page->update([
+            'parent_id' => $newParentId,
+            'position' => $maxPosition + 1,
+        ]);
+
+        $this->pageParentId = $newParentId !== null ? (string) $newParentId : '';
+        $this->saveIndicator = 'Saved '.now()->format('H:i');
         $this->flushComputedAndNotifyGraph();
     }
 
@@ -1472,6 +1588,144 @@ class WorkspaceShell extends Component
         $this->flushComputedAndNotifyGraph();
     }
 
+    public function setPageSort(string $sort): void
+    {
+        if (in_array($sort, ['manual', 'title', 'updated', 'status'], true)) {
+            $this->pageSort = $sort;
+            unset($this->rootPages);
+        }
+    }
+
+    public function movePageOrder(int $pageId, string $direction): void
+    {
+        if (! in_array($direction, ['up', 'down'], true)) {
+            return;
+        }
+
+        $page = Page::query()->inWorkspace($this->workspace)->find($pageId);
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $siblings = Page::query()
+            ->inWorkspace($this->workspace)
+            ->when(
+                $page->parent_id === null,
+                fn ($q) => $q->whereNull('parent_id'),
+                fn ($q) => $q->where('parent_id', $page->parent_id),
+            )
+            ->where('is_pinned', (bool) $page->is_pinned)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'position']);
+
+        $ids = $siblings->pluck('id')->values()->all();
+        $index = array_search($page->id, $ids, true);
+
+        if ($index === false) {
+            return;
+        }
+
+        $swapIndex = $direction === 'up' ? $index - 1 : $index + 1;
+        if (! isset($ids[$swapIndex])) {
+            return;
+        }
+
+        [$ids[$index], $ids[$swapIndex]] = [$ids[$swapIndex], $ids[$index]];
+
+        foreach ($ids as $pos => $id) {
+            Page::query()
+                ->inWorkspace($this->workspace)
+                ->whereKey($id)
+                ->update(['position' => $pos + 1]);
+        }
+
+        $this->pageSort = 'manual';
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function reorderPage(int $draggedPageId, int $targetPageId, string $placement = 'before'): void
+    {
+        if ($draggedPageId === $targetPageId) {
+            return;
+        }
+
+        $dragged = Page::query()->inWorkspace($this->workspace)->find($draggedPageId);
+        $target = Page::query()->inWorkspace($this->workspace)->find($targetPageId);
+
+        if (! $dragged instanceof Page || ! $target instanceof Page) {
+            return;
+        }
+
+        // Prevent moving a parent page under one of its own descendants.
+        if (in_array($target->id, $dragged->descendantIds(), true)) {
+            return;
+        }
+
+        if ($placement === 'inside') {
+            $maxChildPosition = (int) Page::query()
+                ->inWorkspace($this->workspace)
+                ->where('parent_id', $target->id)
+                ->whereKeyNot($dragged->id)
+                ->max('position');
+
+            $dragged->update([
+                'parent_id' => $target->id,
+                'is_pinned' => false,
+                'position' => $maxChildPosition + 1,
+            ]);
+
+            $this->pageSort = 'manual';
+            if ($this->activePageId === $dragged->id) {
+                $this->pageParentId = (string) $target->id;
+            }
+            $this->flushComputedAndNotifyGraph();
+
+            return;
+        }
+
+        $targetParentId = $target->parent_id;
+        $targetPinned = (bool) $target->is_pinned;
+
+        $siblings = Page::query()
+            ->inWorkspace($this->workspace)
+            ->when(
+                $targetParentId === null,
+                fn ($q) => $q->whereNull('parent_id'),
+                fn ($q) => $q->where('parent_id', $targetParentId),
+            )
+            ->where('is_pinned', $targetPinned)
+            ->whereKeyNot($dragged->id)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->pluck('id')
+            ->values()
+            ->all();
+
+        $targetIndex = array_search($target->id, $siblings, true);
+        if ($targetIndex === false) {
+            $siblings[] = $dragged->id;
+        } else {
+            $insertAt = $placement === 'after' ? $targetIndex + 1 : $targetIndex;
+            array_splice($siblings, $insertAt, 0, [$dragged->id]);
+        }
+
+        $dragged->update([
+            'parent_id' => $targetParentId,
+            'is_pinned' => $targetPinned,
+        ]);
+
+        foreach ($siblings as $pos => $id) {
+            Page::query()
+                ->inWorkspace($this->workspace)
+                ->whereKey($id)
+                ->update(['position' => $pos + 1]);
+        }
+
+        $this->pageSort = 'manual';
+        $this->flushComputedAndNotifyGraph();
+    }
+
     public function updatePagePosition(int $pageId, int $x, int $y): void
     {
         $page = Page::query()->inWorkspace($this->workspace)->find($pageId);
@@ -1481,9 +1735,39 @@ class WorkspaceShell extends Component
         }
 
         $page->update([
-            'graph_x' => max(40, min(1160, $x)),
-            'graph_y' => max(40, min(720, $y)),
+            'graph_x' => max(80, min(1040, $x)),
+            'graph_y' => max(45, min(620, $y)),
         ]);
+
+        unset($this->graphData);
+    }
+
+    /**
+     * Persist multiple graph node positions in a single Livewire roundtrip.
+     *
+     * @param  list<array{id: int, x: int, y: int}>  $positions
+     */
+    public function updateGraphPositions(array $positions): void
+    {
+        $validIds = Page::query()
+            ->inWorkspace($this->workspace)
+            ->pluck('id')
+            ->flip();
+
+        foreach ($positions as $item) {
+            $id = (int) ($item['id'] ?? 0);
+            if (! $validIds->has($id)) {
+                continue;
+            }
+
+            Page::query()
+                ->inWorkspace($this->workspace)
+                ->whereKey($id)
+                ->update([
+                    'graph_x' => max(80, min(1040, (int) ($item['x'] ?? 560))),
+                    'graph_y' => max(45, min(620, (int) ($item['y'] ?? 320))),
+                ]);
+        }
 
         unset($this->graphData);
     }
@@ -1857,6 +2141,7 @@ class WorkspaceShell extends Component
         $this->pageContent = (string) ($page->content ?? '');
         $this->pageStatus = $page->status instanceof PageStatus ? $page->status->value : (string) $page->status;
         $this->pageCategory = $page->category ?: 'General';
+        $this->pageParentId = $page->parent_id !== null ? (string) $page->parent_id : '';
         $this->suggestedLinks = $page->aiInsight?->suggested_links ?? [];
         $this->saveIndicator = 'Saved';
     }
@@ -1870,6 +2155,7 @@ class WorkspaceShell extends Component
         $this->pageContent = '';
         $this->pageStatus = PageStatus::Draft->value;
         $this->pageCategory = 'General';
+        $this->pageParentId = '';
         $this->suggestedLinks = [];
     }
 

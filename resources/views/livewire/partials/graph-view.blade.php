@@ -46,6 +46,29 @@
                     <span wire:loading wire:target="runBatchOrphanRescue">{{ __('Scanning...') }}</span>
                 </button>
             @endif
+            <div class="flex items-center rounded border border-[#EBEBEA] bg-[#FBFBFA] p-0.5 font-mono text-[10px]" role="group" aria-label="{{ __('Node badge') }}">
+                <button
+                    type="button"
+                    @click="setBadgeMode('order')"
+                    :aria-pressed="badgeMode === 'order' ? 'true' : 'false'"
+                    :class="badgeMode === 'order' ? 'bg-[#111111] text-[#FFFFFF]' : 'text-[#52525B] hover:text-[#111111]'"
+                    class="rounded px-2 py-0.5 font-medium transition"
+                >{{ __('Order #') }}</button>
+                <button
+                    type="button"
+                    @click="setBadgeMode('links')"
+                    :aria-pressed="badgeMode === 'links' ? 'true' : 'false'"
+                    :class="badgeMode === 'links' ? 'bg-[#111111] text-[#FFFFFF]' : 'text-[#52525B] hover:text-[#111111]'"
+                    class="rounded px-2 py-0.5 font-medium transition"
+                >{{ __('Links') }}</button>
+            </div>
+            <button
+                type="button"
+                @click="arrangeByOrder()"
+                class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+            >
+                {{ __('Plan Order') }}
+            </button>
             <button
                 type="button"
                 @click="runForceLayout()"
@@ -137,7 +160,7 @@
         >
             <svg
                 x-ref="svg"
-                viewBox="0 0 1000 620"
+                viewBox="0 0 1120 680"
                 class="h-full w-full select-none"
                 @pointermove="onPointerMove($event)"
                 @pointerup="onPointerUp($event)"
@@ -169,7 +192,7 @@
                 </div>
             </div>
 
-            <div class="pointer-events-none absolute bottom-3 left-3 flex items-center gap-4 rounded-md border border-[#EBEBEA] bg-[#FFFFFF]/95 px-3 py-1.5 text-[11px] text-[#52525B]">
+            <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-md border border-[#EBEBEA] bg-[#FFFFFF]/95 px-3 py-1.5 text-[11px] text-[#52525B] sm:right-auto">
                 <span class="inline-flex items-center gap-1.5">
                     <span class="h-2.5 w-2.5 rounded-full border border-[#111111] bg-[#FFFFFF]"></span>
                     {{ __('Connected note') }}

@@ -71,8 +71,12 @@ YAML;
         return $zipPath;
     }
 
-    public function importMarkdownContent(Workspace $workspace, string $filename, string $rawContent): Page
-    {
+    public function importMarkdownContent(
+        Workspace $workspace,
+        string $filename,
+        string $rawContent,
+        ?int $parentId = null,
+    ): Page {
         $parsed = $this->parseFrontmatter($rawContent);
         $meta = $parsed['meta'];
         $body = $parsed['body'];
@@ -91,21 +95,42 @@ YAML;
         $status = PageStatus::tryFrom(strtolower(trim((string) ($meta['status'] ?? '')))) ?? PageStatus::Draft;
         $category = trim((string) ($meta['category'] ?? '')) ?: 'General';
 
+        if ($parentId !== null) {
+            $parentExists = Page::query()
+                ->inWorkspace($workspace)
+                ->whereKey($parentId)
+                ->exists();
+
+            if (! $parentExists) {
+                $parentId = null;
+            }
+        }
+
         $count = Page::query()->inWorkspace($workspace)->count();
+        $maxSiblingPosition = (int) Page::query()
+            ->inWorkspace($workspace)
+            ->when(
+                $parentId === null,
+                fn ($q) => $q->whereNull('parent_id'),
+                fn ($q) => $q->where('parent_id', $parentId),
+            )
+            ->max('position');
+
         $angle = $count * 1.15;
-        $graphX = (int) round(460 + cos($angle) * (140 + ($count % 3) * 55));
-        $graphY = (int) round(290 + sin($angle) * (110 + ($count % 2) * 55));
+        $graphX = (int) round(560 + cos($angle) * (250 + ($count % 3) * 65));
+        $graphY = (int) round(320 + sin($angle) * (150 + ($count % 2) * 65));
 
         $page = Page::query()->create([
             'workspace_id' => $workspace->id,
+            'parent_id' => $parentId,
             'title' => Str::limit($title, 240, ''),
             'icon' => '📄',
             'status' => $status,
             'category' => Str::limit($category, 90, ''),
             'is_pinned' => false,
-            'position' => $count + 1,
-            'graph_x' => max(80, min(860, $graphX)),
-            'graph_y' => max(70, min(520, $graphY)),
+            'position' => $maxSiblingPosition + 1,
+            'graph_x' => max(110, min(1010, $graphX)),
+            'graph_y' => max(60, min(595, $graphY)),
             'content' => trim($body) !== '' ? $body : "# {$title}\n\n",
         ]);
 

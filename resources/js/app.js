@@ -24,12 +24,16 @@ function readThemePalette() {
 }
 
 function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
+    const VIEW_W = 1120;
+    const VIEW_H = 680;
+
     return {
         nodes: [],
         edges: [],
         activePageId: initialActivePageId,
         hoveredId: null,
         orphansOnly: false,
+        badgeMode: 'order',
         draggingNode: null,
         dragOriginX: 0,
         dragOriginY: 0,
@@ -44,23 +48,57 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
             });
         },
 
+        truncateLabel(title, maxLen = 24) {
+            const clean = String(title || '').trim();
+            if (clean.length <= maxLen) {
+                return clean;
+            }
+            return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
+        },
+
+        hasOverlappingNodes() {
+            for (let i = 0; i < this.nodes.length; i++) {
+                for (let j = i + 1; j < this.nodes.length; j++) {
+                    const dx = Math.abs(this.nodes[i].x - this.nodes[j].x);
+                    const dy = Math.abs(this.nodes[i].y - this.nodes[j].y);
+                    if (dx < 165 && dy < 66) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        },
+
         syncGraph(graph, activeId) {
             const safeGraph = graph || { nodes: [], edges: [] };
-            this.nodes = (safeGraph.nodes || []).map((n) => ({
+            this.nodes = (safeGraph.nodes || []).map((n, index) => ({
                 ...n,
-                x: Number(n.x ?? n.graph_x ?? 450),
-                y: Number(n.y ?? n.graph_y ?? 280),
+                order_index: index + 1,
+                x: Number(n.x ?? n.graph_x ?? VIEW_W / 2),
+                y: Number(n.y ?? n.graph_y ?? VIEW_H / 2),
             }));
             this.edges = (safeGraph.edges || []).map((e) => ({ ...e }));
             if (activeId !== undefined) {
                 this.activePageId = activeId;
             }
+
+            if (this.nodes.length > 1 && this.hasOverlappingNodes()) {
+                this.resolveCollisions(40, true);
+            }
+
             this.$nextTick(() => this.renderSvg());
         },
 
         toggleOrphansOnly() {
             this.orphansOnly = !this.orphansOnly;
             this.renderSvg();
+        },
+
+        setBadgeMode(mode) {
+            if (mode === 'order' || mode === 'links') {
+                this.badgeMode = mode;
+                this.renderSvg();
+            }
         },
 
         get orphanCount() {
@@ -86,7 +124,7 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
         },
 
         nodeRadius(node) {
-            return 15 + Math.min(Number(node.total_links || 0), 8) * 2;
+            return 16 + Math.min(Number(node.total_links || 0), 7) * 1.8;
         },
 
         isEdgeHighlighted(edge) {
@@ -117,8 +155,8 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
             const dx = target.x - source.x;
             const dy = target.y - source.y;
             const dist = Math.hypot(dx, dy) || 1;
-            const sourceOffset = this.nodeRadius(source) + 2;
-            const targetOffset = this.nodeRadius(target) + 6;
+            const sourceOffset = this.nodeRadius(source) + 3;
+            const targetOffset = this.nodeRadius(target) + 7;
 
             if (dist <= sourceOffset + targetOffset) {
                 return { x1: source.x, y1: source.y, x2: target.x, y2: target.y };
@@ -157,8 +195,8 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                     x2: pts.x2,
                     y2: pts.y2,
                     stroke: palette.edge,
-                    'stroke-width': '1.25',
-                    'stroke-opacity': '0.9',
+                    'stroke-width': '1.35',
+                    'stroke-opacity': '0.85',
                     'marker-end': 'url(#edge-arrow)',
                 });
                 edgesLayer.appendChild(line);
@@ -175,13 +213,17 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                     style: 'cursor: pointer;',
                 });
 
+                const tooltip = createSvgElement('title');
+                tooltip.textContent = `#${node.order_index} · ${node.title} (${node.total_links ?? 0} links)`;
+                group.appendChild(tooltip);
+
                 if (isActive) {
                     group.appendChild(
                         createSvgElement('circle', {
                             r: radius + 6,
                             fill: 'none',
                             stroke: palette.accent,
-                            'stroke-width': '1',
+                            'stroke-width': '1.2',
                             'stroke-dasharray': '3 3',
                         })
                     );
@@ -202,23 +244,44 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                     dy: '0.35em',
                     fill: isOrphan ? palette.orphanInk : isActive ? palette.accentFg : palette.ink,
                     'font-family': 'JetBrains Mono, ui-monospace, monospace',
-                    'font-size': '10',
+                    'font-size': '10.5',
                     'font-weight': '600',
                     style: 'pointer-events: none;',
                 });
-                countText.textContent = String(node.total_links ?? 0);
+                countText.textContent = this.badgeMode === 'links'
+                    ? String(node.total_links ?? 0)
+                    : String(node.order_index ?? 1);
                 group.appendChild(countText);
 
+                const displayTitle = this.truncateLabel(node.title, 24);
+                const pillWidth = Math.max(70, Math.min(196, displayTitle.length * 6.8 + 18));
+                const pillY = radius + 7;
+
+                group.appendChild(
+                    createSvgElement('rect', {
+                        x: -pillWidth / 2,
+                        y: pillY,
+                        width: pillWidth,
+                        height: 22,
+                        rx: 6,
+                        fill: isOrphan ? palette.orphanBg : palette.bg,
+                        'fill-opacity': '0.94',
+                        stroke: isActive ? palette.accent : isOrphan ? palette.orphanBorder : palette.edge,
+                        'stroke-width': isActive ? '1.1' : '0.9',
+                        style: 'pointer-events: none;',
+                    })
+                );
+
                 const labelText = createSvgElement('text', {
-                    y: radius + 16,
+                    y: pillY + 14.5,
                     'text-anchor': 'middle',
                     fill: isOrphan ? palette.orphanInk : palette.ink,
                     'font-family': 'Inter, ui-sans-serif, system-ui, sans-serif',
-                    'font-size': '11.5',
-                    'font-weight': '500',
+                    'font-size': '11',
+                    'font-weight': isActive ? '600' : '500',
                     style: 'pointer-events: none;',
                 });
-                labelText.textContent = node.title;
+                labelText.textContent = displayTitle;
                 group.appendChild(labelText);
 
                 group.addEventListener('pointerdown', (event) => {
@@ -227,6 +290,7 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                 });
                 group.addEventListener('mouseenter', () => {
                     this.hoveredId = node.id;
+                    nodesLayer.appendChild(group);
                     this.updateHighlights();
                 });
                 group.addEventListener('mouseleave', () => {
@@ -260,14 +324,14 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
             for (const { edge, el } of this.edgeElements.values()) {
                 const highlighted = this.isEdgeHighlighted(edge);
                 el.setAttribute('stroke', highlighted ? palette.accent : palette.edge);
-                el.setAttribute('stroke-width', highlighted ? '1.85' : '1.25');
-                el.setAttribute('stroke-opacity', this.hoveredId && !highlighted ? '0.25' : '0.9');
+                el.setAttribute('stroke-width', highlighted ? '1.9' : '1.35');
+                el.setAttribute('stroke-opacity', this.hoveredId && !highlighted ? '0.2' : '0.85');
                 el.setAttribute('marker-end', highlighted ? 'url(#edge-arrow-active)' : 'url(#edge-arrow)');
             }
 
             for (const { node, el } of this.nodeElements.values()) {
                 const connected = this.isNodeConnected(node.id);
-                el.setAttribute('opacity', this.hoveredId && !connected ? '0.3' : '1');
+                el.setAttribute('opacity', this.hoveredId && !connected ? '0.25' : '1');
             }
         },
 
@@ -277,8 +341,8 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                 return { x: 0, y: 0 };
             }
             const rect = svg.getBoundingClientRect();
-            const scaleX = 1000 / Math.max(rect.width, 1);
-            const scaleY = 620 / Math.max(rect.height, 1);
+            const scaleX = VIEW_W / Math.max(rect.width, 1);
+            const scaleY = VIEW_H / Math.max(rect.height, 1);
             return {
                 x: (event.clientX - rect.left) * scaleX,
                 y: (event.clientY - rect.top) * scaleY,
@@ -305,8 +369,8 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                 this.dragMoved = true;
             }
 
-            this.draggingNode.x = Math.max(55, Math.min(945, Math.round(pt.x)));
-            this.draggingNode.y = Math.max(45, Math.min(565, Math.round(pt.y)));
+            this.draggingNode.x = Math.max(105, Math.min(VIEW_W - 105, Math.round(pt.x)));
+            this.draggingNode.y = Math.max(55, Math.min(VIEW_H - 75, Math.round(pt.y)));
             this.updatePositions();
         },
 
@@ -328,17 +392,91 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
             this.$wire.updatePagePosition(node.id, Math.round(node.x), Math.round(node.y));
         },
 
+        resolveCollisions(iterations = 35, reseedIfClustered = false) {
+            const minDx = 215;
+            const minDy = 92;
+
+            if (reseedIfClustered && this.nodes.length > 1) {
+                const cx = VIEW_W / 2;
+                const cy = (VIEW_H - 40) / 2;
+                const rx = Math.min(390, 175 + this.nodes.length * 28);
+                const ry = Math.min(220, 120 + this.nodes.length * 16);
+                this.nodes.forEach((node, idx) => {
+                    const angle = (idx / this.nodes.length) * Math.PI * 2 - Math.PI / 2;
+                    node.x = cx + Math.cos(angle) * rx;
+                    node.y = cy + Math.sin(angle) * ry;
+                });
+            }
+
+            for (let pass = 0; pass < iterations; pass++) {
+                for (let i = 0; i < this.nodes.length; i++) {
+                    for (let j = i + 1; j < this.nodes.length; j++) {
+                        const a = this.nodes[i];
+                        const b = this.nodes[j];
+                        let dx = b.x - a.x;
+                        let dy = b.y - a.y;
+
+                        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
+                            dx = (i % 2 === 0 ? 1 : -1) * 12;
+                            dy = 8;
+                        }
+
+                        const overlapX = minDx - Math.abs(dx);
+                        const overlapY = minDy - Math.abs(dy);
+
+                        if (overlapX > 0 && overlapY > 0) {
+                            if (overlapX < overlapY * 1.6) {
+                                const push = (overlapX / 2) * (dx >= 0 ? 1 : -1);
+                                a.x -= push;
+                                b.x += push;
+                            } else {
+                                const push = (overlapY / 2) * (dy >= 0 ? 1 : -1);
+                                a.y -= push;
+                                b.y += push;
+                            }
+                        }
+                    }
+                }
+
+                for (const node of this.nodes) {
+                    node.x = Math.max(110, Math.min(VIEW_W - 110, node.x));
+                    node.y = Math.max(55, Math.min(VIEW_H - 85, node.y));
+                }
+            }
+
+            for (const node of this.nodes) {
+                node.x = Math.round(node.x);
+                node.y = Math.round(node.y);
+            }
+        },
+
+        persistAllPositions() {
+            const payload = this.nodes.map((node) => ({
+                id: node.id,
+                x: Math.round(node.x),
+                y: Math.round(node.y),
+            }));
+            this.$wire.updateGraphPositions(payload);
+        },
+
         runForceLayout() {
             if (this.nodes.length === 0) {
                 return;
             }
 
-            const width = 1000;
-            const height = 620;
-            const cx = width / 2;
-            const cy = height / 2;
+            const cx = VIEW_W / 2;
+            const cy = (VIEW_H - 40) / 2;
 
-            for (let step = 0; step < 65; step++) {
+            // Start from a clean wide ellipse so force layout untangles evenly.
+            const rx = Math.min(390, 180 + this.nodes.length * 26);
+            const ry = Math.min(215, 120 + this.nodes.length * 14);
+            this.nodes.forEach((node, idx) => {
+                const angle = (idx / Math.max(this.nodes.length, 1)) * Math.PI * 2 - Math.PI / 2;
+                node.x = cx + Math.cos(angle) * rx;
+                node.y = cy + Math.sin(angle) * ry;
+            });
+
+            for (let step = 0; step < 85; step++) {
                 const forces = new Map(this.nodes.map((n) => [n.id, { fx: 0, fy: 0 }]));
 
                 for (let i = 0; i < this.nodes.length; i++) {
@@ -347,15 +485,15 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                         const b = this.nodes[j];
                         const dx = b.x - a.x || 1;
                         const dy = b.y - a.y || 1;
-                        const dist = Math.max(Math.hypot(dx, dy), 32);
-                        const repulse = 14000 / (dist * dist);
-                        const rx = (dx / dist) * repulse;
-                        const ry = (dy / dist) * repulse;
+                        const dist = Math.max(Math.hypot(dx, dy), 48);
+                        const repulse = 52000 / (dist * dist);
+                        const rfx = (dx / dist) * repulse;
+                        const rfy = (dy / dist) * repulse;
 
-                        forces.get(a.id).fx -= rx;
-                        forces.get(a.id).fy -= ry;
-                        forces.get(b.id).fx += rx;
-                        forces.get(b.id).fy += ry;
+                        forces.get(a.id).fx -= rfx;
+                        forces.get(a.id).fy -= rfy;
+                        forces.get(b.id).fx += rfx;
+                        forces.get(b.id).fy += rfy;
                     }
                 }
 
@@ -368,8 +506,8 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                     const dx = target.x - source.x;
                     const dy = target.y - source.y;
                     const dist = Math.max(Math.hypot(dx, dy), 1);
-                    const ideal = 175;
-                    const attract = (dist - ideal) * 0.045;
+                    const ideal = 250;
+                    const attract = (dist - ideal) * 0.024;
                     const ax = (dx / dist) * attract;
                     const ay = (dy / dist) * attract;
 
@@ -381,26 +519,46 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
 
                 for (const node of this.nodes) {
                     const f = forces.get(node.id);
-                    const targetX = node.is_orphan ? 150 : cx;
-                    const targetY = node.is_orphan ? 130 : cy;
-                    f.fx += (targetX - node.x) * 0.025;
-                    f.fy += (targetY - node.y) * 0.025;
+                    const targetX = node.is_orphan ? 170 : cx;
+                    const targetY = node.is_orphan ? 120 : cy;
+                    f.fx += (targetX - node.x) * 0.008;
+                    f.fy += (targetY - node.y) * 0.008;
 
-                    node.x = Math.max(70, Math.min(width - 70, node.x + Math.max(-24, Math.min(24, f.fx))));
-                    node.y = Math.max(55, Math.min(height - 65, node.y + Math.max(-24, Math.min(24, f.fy))));
+                    node.x = Math.max(110, Math.min(VIEW_W - 110, node.x + Math.max(-22, Math.min(22, f.fx))));
+                    node.y = Math.max(55, Math.min(VIEW_H - 85, node.y + Math.max(-22, Math.min(22, f.fy))));
                 }
             }
 
-            for (const node of this.nodes) {
-                node.x = Math.round(node.x);
-                node.y = Math.round(node.y);
+            this.resolveCollisions(40, false);
+            this.updatePositions();
+            this.persistAllPositions();
+        },
+
+        arrangeByOrder() {
+            if (this.nodes.length === 0) {
+                return;
             }
+
+            const count = this.nodes.length;
+            const cols = count <= 2 ? count : count <= 6 ? 3 : 4;
+            const rows = Math.ceil(count / cols);
+            const padX = 150;
+            const padY = 95;
+            const usableW = VIEW_W - padX * 2;
+            const usableH = VIEW_H - padY - 120;
+            const stepX = cols > 1 ? usableW / (cols - 1) : 0;
+            const stepY = rows > 1 ? Math.min(185, usableH / (rows - 1)) : 0;
+            const startY = rows === 1 ? (VIEW_H - 40) / 2 : padY + Math.max(0, (usableH - stepY * (rows - 1)) / 2);
+
+            this.nodes.forEach((node, idx) => {
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+                node.x = Math.round(cols === 1 ? VIEW_W / 2 : padX + col * stepX);
+                node.y = Math.round(startY + row * stepY);
+            });
 
             this.updatePositions();
-
-            for (const node of this.nodes) {
-                this.$wire.updatePagePosition(node.id, node.x, node.y);
-            }
+            this.persistAllPositions();
         },
     };
 }
