@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -115,6 +115,10 @@ class WorkspaceShell extends Component
 
     public bool $showShareModal = false;
 
+    public bool $shareIncludeSubPages = false;
+
+    public int $shareSubPagesCount = 0;
+
     public bool $showSettingsModal = false;
 
     public string $settingsTab = 'workspace';
@@ -136,6 +140,8 @@ class WorkspaceShell extends Component
     public string $settingsProfileName = '';
 
     public string $settingsProfileEmail = '';
+
+    public string $settingsProfileCurrentPassword = '';
 
     public string $settingsCurrentPassword = '';
 
@@ -688,6 +694,7 @@ class WorkspaceShell extends Component
         $this->settingsWorkspaceName = $this->workspace->name;
         $this->settingsProfileName = $user->name;
         $this->settingsProfileEmail = $user->email;
+        $this->settingsProfileCurrentPassword = '';
         $this->settingsCurrentPassword = '';
         $this->settingsNewPassword = '';
         $this->settingsNewPasswordConfirmation = '';
@@ -952,12 +959,69 @@ class WorkspaceShell extends Component
             ],
         ]);
 
-        $user->update([
-            'name' => trim($validated['settingsProfileName']),
-            'email' => trim($validated['settingsProfileEmail']),
-        ]);
+        $newName = trim($validated['settingsProfileName']);
+        $newEmail = trim($validated['settingsProfileEmail']);
+        $emailChanged = strtolower($newEmail) !== strtolower($user->email);
 
-        $this->settingsNotice = 'Profile updated.';
+        if ($emailChanged) {
+            if ($this->settingsProfileCurrentPassword === '') {
+                $this->addError('settingsProfileCurrentPassword', __('Enter your current password to change your email address.'));
+
+                return;
+            }
+
+            if (! Hash::check($this->settingsProfileCurrentPassword, $user->password)) {
+                $this->addError('settingsProfileCurrentPassword', __('The current password is incorrect.'));
+
+                return;
+            }
+        }
+
+        $user->forceFill([
+            'name' => $newName,
+            'email' => $newEmail,
+            'email_verified_at' => $emailChanged ? null : $user->email_verified_at,
+        ])->save();
+
+        $this->settingsProfileCurrentPassword = '';
+
+        if ($emailChanged && (bool) config('app.email_verification_required')) {
+            $user->sendEmailVerificationNotification();
+            $this->redirectRoute('verification.notice');
+
+            return;
+        }
+
+        $this->settingsNotice = $emailChanged
+            ? 'Profile updated. Please verify your new email address.'
+            : 'Profile updated.';
+        $this->settingsNoticeIsError = false;
+    }
+
+    public function sendAccountEmailVerification(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        if ($user->hasVerifiedEmail()) {
+            $this->settingsNotice = 'Your email address is already verified.';
+            $this->settingsNoticeIsError = false;
+
+            return;
+        }
+
+        $throttleKey = 'verify-email:'.$user->id;
+        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
+            $this->settingsNotice = 'Please wait a moment before requesting another verification email.';
+            $this->settingsNoticeIsError = true;
+
+            return;
+        }
+
+        RateLimiter::hit($throttleKey, 60);
+        $user->sendEmailVerificationNotification();
+
+        $this->settingsNotice = 'A new verification link has been sent to your email address.';
         $this->settingsNoticeIsError = false;
     }
 
@@ -978,20 +1042,57 @@ class WorkspaceShell extends Component
             return;
         }
 
-        $user->update([
+        $user->forceFill([
             'password' => Hash::make($validated['settingsNewPassword']),
-        ]);
+        ])->save();
+
+        $currentSessionId = null;
+        if (request()->hasSession()) {
+            request()->session()->regenerate();
+            $currentSessionId = request()->session()->getId();
+        } elseif (session()->isStarted()) {
+            session()->regenerate();
+            $currentSessionId = session()->getId();
+        }
+
+        $user->revokeSessions($currentSessionId);
 
         $this->settingsCurrentPassword = '';
         $this->settingsNewPassword = '';
         $this->settingsNewPasswordConfirmation = '';
-        $this->settingsNotice = 'Password updated.';
+        $this->settingsNotice = 'Password updated. Other devices have been signed out.';
+        $this->settingsNoticeIsError = false;
+    }
+
+    public function signOutOtherSessions(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        $currentSessionId = request()->hasSession()
+            ? request()->session()->getId()
+            : (session()->isStarted() ? session()->getId() : null);
+
+        $user->revokeSessions($currentSessionId);
+
+        $this->settingsNotice = 'All other devices have been signed out.';
         $this->settingsNoticeIsError = false;
     }
 
     public function openShareModal(): void
     {
-        if ($this->activePage instanceof Page) {
+        $page = $this->activePage;
+
+        if ($page instanceof Page) {
+            $descendantIds = $page->descendantIds();
+            $this->shareSubPagesCount = count($descendantIds);
+            $this->shareIncludeSubPages = $this->shareSubPagesCount > 0
+                && Page::query()
+                    ->where('workspace_id', $this->workspace->id)
+                    ->whereIn('id', $descendantIds)
+                    ->shared()
+                    ->count() === $this->shareSubPagesCount;
+
             $this->showShareModal = true;
         }
     }
@@ -1011,9 +1112,13 @@ class WorkspaceShell extends Component
         }
 
         $page->update([
-            'share_token' => $page->share_token ?: Str::random(32),
+            'share_token' => $page->share_token ?: Page::generateShareToken(),
             'share_permission' => $perm,
         ]);
+
+        if ($this->shareIncludeSubPages) {
+            $this->syncSubPagesSharing($page, $perm);
+        }
 
         unset($this->activePage);
     }
@@ -1021,6 +1126,38 @@ class WorkspaceShell extends Component
     public function updateSharePermission(string $permission): void
     {
         $this->enableSharing($permission);
+    }
+
+    public function toggleShareSubPages(): void
+    {
+        $page = $this->activePage;
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $this->shareIncludeSubPages = ! $this->shareIncludeSubPages;
+
+        if (! $page->isShared()) {
+            return;
+        }
+
+        if ($this->shareIncludeSubPages) {
+            $this->syncSubPagesSharing($page, $page->share_permission ?? SharePermission::View);
+        } else {
+            $descendantIds = $page->descendantIds();
+            if ($descendantIds !== []) {
+                Page::query()
+                    ->where('workspace_id', $this->workspace->id)
+                    ->whereIn('id', $descendantIds)
+                    ->update([
+                        'share_token' => null,
+                        'share_permission' => null,
+                    ]);
+            }
+        }
+
+        unset($this->activePage);
     }
 
     public function regenerateShareToken(): void
@@ -1032,7 +1169,7 @@ class WorkspaceShell extends Component
         }
 
         $page->update([
-            'share_token' => Str::random(32),
+            'share_token' => Page::generateShareToken(),
         ]);
 
         unset($this->activePage);
@@ -1051,7 +1188,42 @@ class WorkspaceShell extends Component
             'share_permission' => null,
         ]);
 
+        if ($this->shareIncludeSubPages) {
+            $descendantIds = $page->descendantIds();
+            if ($descendantIds !== []) {
+                Page::query()
+                    ->where('workspace_id', $this->workspace->id)
+                    ->whereIn('id', $descendantIds)
+                    ->update([
+                        'share_token' => null,
+                        'share_permission' => null,
+                    ]);
+            }
+            $this->shareIncludeSubPages = false;
+        }
+
         unset($this->activePage);
+    }
+
+    private function syncSubPagesSharing(Page $parent, SharePermission $permission): void
+    {
+        $descendantIds = $parent->descendantIds();
+
+        if ($descendantIds === []) {
+            return;
+        }
+
+        $subPages = Page::query()
+            ->where('workspace_id', $this->workspace->id)
+            ->whereIn('id', $descendantIds)
+            ->get(['id', 'share_token', 'share_permission']);
+
+        foreach ($subPages as $subPage) {
+            $subPage->update([
+                'share_token' => $subPage->share_token ?: Page::generateShareToken(),
+                'share_permission' => $permission,
+            ]);
+        }
     }
 
     public function togglePin(int $pageId): void

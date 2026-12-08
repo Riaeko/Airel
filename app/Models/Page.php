@@ -93,6 +93,48 @@ class Page extends Model
         ];
     }
 
+    public static function generateShareToken(int $length = 12): string
+    {
+        do {
+            $token = Str::random($length);
+        } while (static::query()->where('share_token', $token)->exists());
+
+        return $token;
+    }
+
+    /**
+     * Collect all nested descendant page IDs in a single workspace query (zero N+1).
+     *
+     * @return list<int>
+     */
+    public function descendantIds(): array
+    {
+        $rows = static::query()
+            ->where('workspace_id', $this->workspace_id)
+            ->whereNotNull('parent_id')
+            ->get(['id', 'parent_id']);
+
+        $byParent = [];
+        foreach ($rows as $row) {
+            $byParent[(int) $row->parent_id][] = (int) $row->id;
+        }
+
+        $descendants = [];
+        $queue = $byParent[$this->id] ?? [];
+
+        while ($queue !== []) {
+            $childId = array_shift($queue);
+            if (! in_array($childId, $descendants, true)) {
+                $descendants[] = $childId;
+                foreach ($byParent[$childId] ?? [] as $grandChildId) {
+                    $queue[] = $grandChildId;
+                }
+            }
+        }
+
+        return $descendants;
+    }
+
     public function isShared(): bool
     {
         return filled($this->share_token) && $this->share_permission !== null;

@@ -38,7 +38,15 @@ class SharedPageView extends Component
         $page = Page::query()
             ->shared()
             ->where('share_token', $token)
-            ->with(['workspace:id,name', 'tags:id,name,color', 'lastEditedBy:id,name'])
+            ->with([
+                'workspace:id,name',
+                'tags:id,name,color',
+                'lastEditedBy:id,name',
+                'parent:id,title,icon,share_token,share_permission',
+                'children' => fn ($query) => $query
+                    ->shared()
+                    ->select(['id', 'parent_id', 'title', 'icon', 'share_token', 'share_permission', 'position']),
+            ])
             ->firstOrFail();
 
         $this->hydrateFromPage($page);
@@ -50,7 +58,15 @@ class SharedPageView extends Component
         return Page::query()
             ->shared()
             ->where('share_token', $this->token)
-            ->with(['workspace:id,name', 'tags:id,name,color', 'lastEditedBy:id,name'])
+            ->with([
+                'workspace:id,name',
+                'tags:id,name,color',
+                'lastEditedBy:id,name',
+                'parent:id,title,icon,share_token,share_permission',
+                'children' => fn ($query) => $query
+                    ->shared()
+                    ->select(['id', 'parent_id', 'title', 'icon', 'share_token', 'share_permission', 'position']),
+            ])
             ->first();
     }
 

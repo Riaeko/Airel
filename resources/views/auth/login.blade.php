@@ -39,6 +39,12 @@
                 <p class="mt-1.5 text-sm text-[#71717A]">{{ __('Structured documents, bidirectional links, and Groq vault analysis.') }}</p>
             </header>
 
+            @if (session('status'))
+                <div class="mb-5 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2.5 text-xs font-medium text-[#166534]" role="status">
+                    {{ session('status') }}
+                </div>
+            @endif
+
             @if (config('app.demo_login_enabled'))
                 <form method="POST" action="{{ route('login.demo') }}" class="mb-6">
                     @csrf
@@ -80,7 +86,10 @@
                 </div>
 
                 <div>
-                    <label for="password" class="mb-1.5 block text-xs font-medium text-[#111111]">{{ __('Password') }}</label>
+                    <div class="mb-1.5 flex items-center justify-between gap-2">
+                        <label for="password" class="block text-xs font-medium text-[#111111]">{{ __('Password') }}</label>
+                        <a href="{{ route('password.request') }}" class="text-xs font-medium text-[#52525B] underline underline-offset-4 hover:text-[#111111]">{{ __('Forgot password?') }}</a>
+                    </div>
                     <input
                         id="password"
                         name="password"

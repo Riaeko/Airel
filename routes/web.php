@@ -27,11 +27,27 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.store');
+
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:6,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1')->name('password.update');
 });
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-    Route::get('/workspace/{workspace:slug?}', WorkspaceShell::class)->name('workspace');
-    Route::get('/workspace/{workspace:slug}/export-zip', [VaultExportController::class, 'exportWorkspace'])->name('workspace.export');
-    Route::get('/workspace/{workspace:slug}/pages/{page}/export-md', [VaultExportController::class, 'exportPage'])->name('page.export');
+
+    Route::get('/email/verify', [AuthController::class, 'showVerifyEmail'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [AuthController::class, 'resendVerificationEmail'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+
+    Route::middleware('verified.if_required')->group(function (): void {
+        Route::get('/workspace/{workspace:slug?}', WorkspaceShell::class)->name('workspace');
+        Route::get('/workspace/{workspace:slug}/export-zip', [VaultExportController::class, 'exportWorkspace'])->name('workspace.export');
+        Route::get('/workspace/{workspace:slug}/pages/{page}/export-md', [VaultExportController::class, 'exportPage'])->name('page.export');
+    });
 });

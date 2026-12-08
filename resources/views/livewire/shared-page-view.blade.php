@@ -47,28 +47,28 @@
                         <span class="hidden font-mono text-[11px] text-[#111111] sm:inline" wire:loading wire:target="pageTitle,pageContent">
                             {{ __('Saving...') }}
                         </span>
-                        <span class="inline-flex items-center gap-1.5 rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
+                        <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
-                            {{ __('Collaborating') }}
+                            <span class="hidden sm:inline">{{ __('Collaborating') }}</span>
                         </span>
-                        <div class="flex items-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] p-0.5" role="group" aria-label="Editor layout">
+                        <div class="flex shrink-0 items-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] p-0.5" role="group" aria-label="Editor layout">
                             @foreach (['write' => __('Write'), 'split' => __('Split'), 'preview' => __('Preview')] as $tabKey => $tabLabel)
                                 <button
                                     type="button"
                                     wire:click="setEditorTab('{{ $tabKey }}')"
-                                    class="rounded px-2 py-0.5 text-[11px] font-medium transition {{ $editorTab === $tabKey ? 'bg-[#111111] text-[#FFFFFF]' : 'text-[#52525B] hover:text-[#111111]' }}"
+                                    class="whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium transition {{ $tabKey === 'split' ? 'hidden lg:inline-flex' : 'inline-flex' }} {{ $editorTab === $tabKey ? 'bg-[#111111] text-[#FFFFFF]' : 'text-[#52525B] hover:text-[#111111]' }}"
                                 >{{ $tabLabel }}</button>
                             @endforeach
                         </div>
                     @elseif ($needsSignInToEdit)
                         <a
                             href="{{ route('login', ['next' => $sharedPath]) }}"
-                            class="inline-flex items-center rounded-md bg-[#111111] px-2.5 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
+                            class="inline-flex whitespace-nowrap items-center rounded-md bg-[#111111] px-2.5 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
                         >
                             {{ __('Sign in to Edit') }}
                         </a>
                     @else
-                        <span class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B]">
+                        <span class="whitespace-nowrap rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B]">
                             {{ __('View Only') }}
                         </span>
                     @endif
@@ -121,6 +121,18 @@
             @endif
 
             <article>
+                @if ($page->parent?->isShared())
+                    <div class="mb-4">
+                        <a
+                            href="{{ route('pages.shared', $page->parent->share_token) }}"
+                            class="inline-flex items-center gap-1.5 rounded-md border border-[#EBEBEA] bg-[#FBFBFA] px-2.5 py-1 text-xs font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                        >
+                            <span aria-hidden="true">←</span>
+                            <span>{{ __('Back to :title', ['title' => $page->parent->title]) }}</span>
+                        </a>
+                    </div>
+                @endif
+
                 {{-- Header & Metadata --}}
                 <div class="flex items-start gap-3">
                     <span class="pt-1 text-3xl" aria-hidden="true">{{ $page->icon ?: '📄' }}</span>
@@ -200,6 +212,28 @@
                             {!! $this->renderedHtml !!}
                         @endif
                     </div>
+                @endif
+
+                @if ($page->children->isNotEmpty())
+                    <section aria-label="{{ __('Sub-Pages') }}" class="mt-10 border-t border-[#EBEBEA] pt-6">
+                        <h2 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">
+                            {{ __('Sub-Pages') }} ({{ $page->children->count() }})
+                        </h2>
+                        <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach ($page->children as $child)
+                                <a
+                                    href="{{ route('pages.shared', $child->share_token) }}"
+                                    class="flex items-center justify-between gap-2 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] px-3.5 py-2.5 text-xs font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#FFFFFF]"
+                                >
+                                    <span class="flex min-w-0 items-center gap-2">
+                                        <span aria-hidden="true">{{ $child->icon ?: '📄' }}</span>
+                                        <span class="truncate">{{ $child->title }}</span>
+                                    </span>
+                                    <span class="shrink-0 font-mono text-[10px] text-[#71717A]" aria-hidden="true">→</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </section>
                 @endif
             </article>
         </main>

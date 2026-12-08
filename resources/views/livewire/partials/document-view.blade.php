@@ -22,36 +22,38 @@
 
     <article wire:key="active-page-{{ $page->id }}" class="airel-doc-container mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
         {{-- Page Icon + Editable Large Title --}}
-        <div class="flex flex-wrap items-start gap-3">
-            <div class="relative pt-1">
-                <label for="page-icon-select" class="sr-only">Page icon</label>
-                <select
-                    id="page-icon-select"
-                    wire:model.live="pageIcon"
-                    class="h-10 w-12 rounded-md border border-transparent bg-transparent text-center text-2xl transition hover:border-[#EBEBEA] hover:bg-[#F4F4F5] focus:border-[#111111]"
-                >
-                    @foreach ($availableIcons as $iconChoice)
-                        <option value="{{ $iconChoice }}">{{ $iconChoice }}</option>
-                    @endforeach
-                </select>
+        <div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start">
+            <div class="flex min-w-0 flex-1 items-start gap-2.5">
+                <div class="relative pt-0.5 sm:pt-1">
+                    <label for="page-icon-select" class="sr-only">Page icon</label>
+                    <select
+                        id="page-icon-select"
+                        wire:model.live="pageIcon"
+                        class="h-10 w-12 rounded-md border border-transparent bg-transparent text-center text-2xl transition hover:border-[#EBEBEA] hover:bg-[#F4F4F5] focus:border-[#111111]"
+                    >
+                        @foreach ($availableIcons as $iconChoice)
+                            <option value="{{ $iconChoice }}">{{ $iconChoice }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="min-w-0 flex-1">
+                    <label for="page-title-input" class="sr-only">Page title</label>
+                    <input
+                        id="page-title-input"
+                        type="text"
+                        wire:model.live.debounce.400ms="pageTitle"
+                        placeholder="Untitled Note"
+                        class="w-full border-0 bg-transparent p-0 text-2xl font-semibold tracking-tight text-[#111111] placeholder:text-[#71717A] focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-[#111111] sm:text-3xl"
+                    >
+                </div>
             </div>
 
-            <div class="min-w-0 flex-1">
-                <label for="page-title-input" class="sr-only">Page title</label>
-                <input
-                    id="page-title-input"
-                    type="text"
-                    wire:model.live.debounce.400ms="pageTitle"
-                    placeholder="Untitled Note"
-                    class="w-full border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight text-[#111111] placeholder:text-[#71717A] focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-[#111111]"
-                >
-            </div>
-
-            <div class="flex shrink-0 flex-wrap items-center gap-1 pt-1">
+            <div class="flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 pt-0.5 md:w-auto md:shrink-0 md:flex-wrap md:overflow-visible md:pb-0 md:pt-1">
                 <button
                     type="button"
                     wire:click="openShareModal"
-                    class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition {{ $page->isShared() ? 'border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#27272A]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                    class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition {{ $page->isShared() ? 'border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#27272A]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
                 >
                     @if ($page->isShared())
                         <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
@@ -67,7 +69,7 @@
                     wire:click="togglePin({{ $page->id }})"
                     :aria-pressed="pinned ? 'true' : 'false'"
                     :class="pinned ? 'border-[#111111] bg-[#F4F4F5] text-[#111111]' : 'border-[#EBEBEA] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]'"
-                    class="rounded-md border px-2.5 py-1.5 text-xs font-medium transition"
+                    class="shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition"
                     x-text="pinned ? @js(__('Pinned')) : @js(__('Pin'))"
                 >
                     {{ $page->is_pinned ? __('Pinned') : __('Pin') }}
@@ -75,13 +77,13 @@
                 <button
                     type="button"
                     wire:click="createPage({{ $page->id }})"
-                    class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    class="shrink-0 whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
                     {{ __('+ Sub-Page') }}
                 </button>
                 <a
                     href="{{ route('page.export', [$workspace, $page]) }}"
-                    class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    class="shrink-0 whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
                     {{ __('Export .md') }}
                 </a>
@@ -89,7 +91,7 @@
                     type="button"
                     wire:click="requestDeletePage({{ $page->id }})"
                     aria-label="{{ __('Delete') }} {{ $page->title }}"
-                    class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                    class="shrink-0 whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
                 >
                     {{ __('Delete') }}
                 </button>
@@ -206,36 +208,36 @@
                             <label for="markdown-editor" class="font-mono text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
                                 {{ __('Markdown Source') }}
                             </label>
-                            <div class="flex items-center gap-1" role="toolbar" aria-label="Markdown formatting">
+                            <div class="flex items-center gap-1 overflow-x-auto" role="toolbar" aria-label="Markdown formatting">
                                 <button
                                     type="button"
                                     @click="insertLinePrefix('## ')"
                                     title="H2"
-                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                    class="shrink-0 whitespace-nowrap rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                                 >H2</button>
                                 <button
                                     type="button"
                                     @click="wrapSelection('**', '**', 'bold text')"
                                     title="Bold"
-                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                    class="shrink-0 whitespace-nowrap rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                                 >B</button>
                                 <button
                                     type="button"
                                     @click="wrapSelection('`', '`', 'code')"
                                     title="Code"
-                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                    class="shrink-0 whitespace-nowrap rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                                 >&lt;/&gt;</button>
                                 <button
                                     type="button"
                                     @click="insertLinePrefix('- [ ] ')"
                                     title="{{ __('Task') }}"
-                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                                    class="shrink-0 whitespace-nowrap rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
                                 >{{ __('Task') }}</button>
                                 <button
                                     type="button"
                                     @click="triggerWikiLink()"
                                     title="{{ __('Insert [[Wiki-Link]]') }}"
-                                    class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
+                                    class="shrink-0 whitespace-nowrap rounded border border-[#EBEBEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
                                 >{{ __('[[Link]]') }}</button>
                             </div>
                         </div>

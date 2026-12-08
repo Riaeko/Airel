@@ -43,6 +43,8 @@ return [
 
     'demo_login_enabled' => filter_var(env('DEMO_LOGIN_ENABLED', false), FILTER_VALIDATE_BOOL),
 
+    'email_verification_required' => filter_var(env('EMAIL_VERIFICATION_REQUIRED', false), FILTER_VALIDATE_BOOL),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

@@ -421,8 +421,8 @@
                 </button>
 
                 <div class="flex min-w-0 items-center gap-1.5 text-xs text-[#71717A]">
-                    <span class="truncate">{{ $workspace->name }}</span>
-                    <span aria-hidden="true">/</span>
+                    <span class="hidden truncate sm:inline">{{ $workspace->name }}</span>
+                    <span class="hidden sm:inline" aria-hidden="true">/</span>
                     <span class="truncate font-medium text-[#111111]">
                         @if ($viewMode === 'document')
                             {{ $this->activePage?->title ?? __('No Page Selected') }}
@@ -435,21 +435,21 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 @if ($viewMode === 'document' && $this->activePage)
-                    <span class="hidden font-mono text-[11px] text-[#71717A] sm:inline" wire:loading.remove wire:target="pageTitle,pageContent">
+                    <span class="hidden font-mono text-[11px] text-[#71717A] md:inline" wire:loading.remove wire:target="pageTitle,pageContent">
                         {{ $saveIndicator }}
                     </span>
-                    <span class="hidden font-mono text-[11px] text-[#111111] sm:inline" wire:loading wire:target="pageTitle,pageContent">
+                    <span class="hidden font-mono text-[11px] text-[#111111] md:inline" wire:loading wire:target="pageTitle,pageContent">
                         {{ __('Saving...') }}
                     </span>
 
-                    <div class="flex items-center rounded-md border border-[#EBEBEA] bg-[#FBFBFA] p-0.5" role="group" aria-label="Editor layout">
+                    <div class="flex shrink-0 items-center rounded-md border border-[#EBEBEA] bg-[#FBFBFA] p-0.5" role="group" aria-label="Editor layout">
                         @foreach (['write' => __('Write'), 'split' => __('Split'), 'preview' => __('Preview')] as $tabKey => $tabLabel)
                             <button
                                 type="button"
                                 wire:click="setEditorTab('{{ $tabKey }}')"
-                                class="rounded px-2 py-1 text-[11px] font-medium transition {{ $editorTab === $tabKey ? 'border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111]' : 'text-[#52525B] hover:text-[#111111]' }}"
+                                class="whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium transition {{ $tabKey === 'split' ? 'hidden lg:inline-flex' : 'inline-flex' }} {{ $editorTab === $tabKey ? 'border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111]' : 'text-[#52525B] hover:text-[#111111]' }}"
                             >{{ $tabLabel }}</button>
                         @endforeach
                     </div>
@@ -510,7 +510,7 @@
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke-linecap="round" />
                     </svg>
-                    <span>{{ __('Pages') }}</span>
+                    <span class="whitespace-nowrap leading-none">{{ __('Pages') }}</span>
                 </button>
 
                 <button
@@ -518,13 +518,13 @@
                     wire:click="setViewMode('document')"
                     @click="mobileNavOpen = false; mobileAiOpen = false"
                     aria-current="{{ $viewMode === 'document' ? 'page' : 'false' }}"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition {{ $viewMode === 'document' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition {{ $viewMode === 'document' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <rect x="3" y="2" width="10" height="12" rx="1.5" />
                         <path d="M5.5 5.5h5M5.5 8.5h5M5.5 11h3" stroke-linecap="round" />
                     </svg>
-                    <span>{{ __('Editor') }}</span>
+                    <span class="whitespace-nowrap leading-none">{{ __('Editor') }}</span>
                 </button>
 
                 <button
@@ -532,7 +532,7 @@
                     wire:click="setViewMode('graph')"
                     @click="mobileNavOpen = false; mobileAiOpen = false"
                     aria-current="{{ $viewMode === 'graph' ? 'page' : 'false' }}"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition {{ $viewMode === 'graph' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition {{ $viewMode === 'graph' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <circle cx="4" cy="4" r="1.75" />
@@ -540,7 +540,7 @@
                         <circle cx="8" cy="12" r="1.75" />
                         <path d="M5.6 4.4l4.7.4M4.8 5.5l2.4 4.8M11.2 6.5l-2.3 4" />
                     </svg>
-                    <span>{{ __('Graph') }}</span>
+                    <span class="whitespace-nowrap leading-none">{{ __('Graph') }}</span>
                 </button>
 
                 <button
@@ -548,14 +548,14 @@
                     wire:click="setViewMode('database')"
                     @click="mobileNavOpen = false; mobileAiOpen = false"
                     aria-current="{{ $viewMode === 'database' ? 'page' : 'false' }}"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition {{ $viewMode === 'database' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition {{ $viewMode === 'database' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <rect x="2" y="2.5" width="3.5" height="11" rx="1" />
                         <rect x="6.25" y="2.5" width="3.5" height="8" rx="1" />
                         <rect x="10.5" y="2.5" width="3.5" height="10" rx="1" />
                     </svg>
-                    <span>{{ __('Board') }}</span>
+                    <span class="whitespace-nowrap leading-none">{{ __('Board') }}</span>
                 </button>
 
                 <button
@@ -563,13 +563,13 @@
                     @click="mobileAiOpen = !mobileAiOpen; mobileNavOpen = false"
                     :aria-pressed="mobileAiOpen ? 'true' : 'false'"
                     :class="mobileAiOpen ? 'text-[#111111] font-semibold' : 'text-[#71717A]'"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition"
+                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <circle cx="8" cy="8" r="5.5" />
                         <circle cx="8" cy="8" r="1.75" fill="currentColor" />
                     </svg>
-                    <span>{{ __('Vault AI') }}</span>
+                    <span class="whitespace-nowrap leading-none">{{ __('AI') }}</span>
                 </button>
             </div>
         </nav>
@@ -633,6 +633,29 @@
                         <span aria-hidden="true">✕</span>
                     </button>
                 </div>
+
+                @if ($shareSubPagesCount > 0)
+                    <label
+                        for="share-include-subpages"
+                        class="mt-4 flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] px-3 py-2.5"
+                    >
+                        <input
+                            id="share-include-subpages"
+                            type="checkbox"
+                            wire:click="toggleShareSubPages"
+                            @checked($shareIncludeSubPages)
+                            class="mt-0.5 h-4 w-4 rounded border-[#D4D4D8] text-[#111111]"
+                        >
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xs font-medium text-[#111111]">
+                                {{ __('Also share sub-pages (:count)', ['count' => $shareSubPagesCount]) }}
+                            </span>
+                            <span class="mt-0.5 block text-[11px] text-[#71717A]">
+                                {{ __('Share nested child pages with the same permission.') }}
+                            </span>
+                        </span>
+                    </label>
+                @endif
 
                 @if (! $sharedPage->isShared())
                     <div class="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">

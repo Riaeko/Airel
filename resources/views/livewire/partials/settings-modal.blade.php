@@ -476,7 +476,14 @@
 
                     {{-- TAB 4: ACCOUNT & SECURITY --}}
                     @else
-                        <form wire:submit="updateAccountProfile" class="space-y-3.5">
+                        <form
+                            wire:submit="updateAccountProfile"
+                            x-data="{
+                                originalEmail: @js(strtolower((string) auth()->user()?->email)),
+                                emailChanged: @js($errors->has('settingsProfileCurrentPassword')),
+                            }"
+                            class="space-y-3.5"
+                        >
                             <h4 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Profile') }}</h4>
                             <div>
                                 <label for="settings-profile-name" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('Full name') }}</label>
@@ -492,14 +499,46 @@
                             </div>
 
                             <div>
-                                <label for="settings-profile-email" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('Email address') }}</label>
+                                <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+                                    <label for="settings-profile-email" class="block text-xs font-medium text-[#111111]">{{ __('Email address') }}</label>
+                                    @if (auth()->user()?->hasVerifiedEmail())
+                                        <span class="rounded bg-[#DCFCE7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#166534]">{{ __('Verified') }}</span>
+                                    @else
+                                        <div class="flex items-center gap-2">
+                                            <span class="rounded bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#92400E]">{{ __('Unverified') }}</span>
+                                            <button
+                                                type="button"
+                                                wire:click="sendAccountEmailVerification"
+                                                class="text-[11px] font-medium text-[#111111] underline underline-offset-2 hover:text-[#52525B]"
+                                            >
+                                                {{ __('Send verification email') }}
+                                            </button>
+                                        </div>
+                                    @endif
+                                </div>
                                 <input
                                     id="settings-profile-email"
                                     type="email"
                                     wire:model="settingsProfileEmail"
+                                    @input="emailChanged = $event.target.value.trim().toLowerCase() !== originalEmail"
                                     class="min-h-[38px] w-full rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#111111] focus:border-[#111111]"
                                 >
                                 @error('settingsProfileEmail')
+                                    <p class="mt-1 text-[11px] text-[#B91C1C]" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div x-show="emailChanged" x-cloak class="rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3">
+                                <label for="settings-profile-current-password" class="mb-1 block text-xs font-medium text-[#111111]">{{ __('Current password to confirm email change') }}</label>
+                                <input
+                                    id="settings-profile-current-password"
+                                    type="password"
+                                    wire:model="settingsProfileCurrentPassword"
+                                    autocomplete="current-password"
+                                    placeholder="{{ __('Enter your password') }}"
+                                    class="min-h-[38px] w-full rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#111111] focus:border-[#111111]"
+                                >
+                                @error('settingsProfileCurrentPassword')
                                     <p class="mt-1 text-[11px] text-[#B91C1C]" role="alert">{{ $message }}</p>
                                 @enderror
                             </div>
@@ -566,6 +605,25 @@
                                 </button>
                             </div>
                         </form>
+
+                        {{-- Active Sessions Control --}}
+                        <section aria-label="{{ __('Active Sessions') }}" class="border-t border-[#EBEBEA] pt-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <h4 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Active Sessions') }}</h4>
+                                    <p class="mt-1 text-xs text-[#71717A]">
+                                        {{ __('Sign out from all other browsers and devices while keeping this session active.') }}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    wire:click="signOutOtherSessions"
+                                    class="shrink-0 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:border-[#111111]"
+                                >
+                                    {{ __('Sign out other devices') }}
+                                </button>
+                            </div>
+                        </section>
 
                         {{-- Optional Idle Auto-Logout Timeout --}}
                         <section aria-label="{{ __('Idle Auto-Logout') }}" class="border-t border-[#EBEBEA] pt-5">

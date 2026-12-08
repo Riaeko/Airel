@@ -6,12 +6,15 @@ use App\Enums\PageStatus;
 use App\Models\Page;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -100,7 +103,111 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        if ((bool) config('app.email_verification_required')) {
+            $user->sendEmailVerificationNotification();
+
+            return redirect()->route('verification.notice');
+        }
+
         return redirect()->intended(route('workspace'));
+    }
+
+    public function showForgotPassword(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'string', 'email'],
+        ]);
+
+        $status = PasswordBroker::sendResetLink($credentials);
+
+        if ($status === PasswordBroker::RESET_THROTTLED) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => __('Please wait before retrying.')]);
+        }
+
+        // Always return the same neutral message to prevent email enumeration.
+        return back()->with('status', __('If an account matches that email, a password reset link has been sent.'));
+    }
+
+    public function showResetPassword(Request $request, string $token): View
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+        ]);
+
+        $status = PasswordBroker::reset(
+            $validated,
+            function (User $user, string $password): void {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                ])->save();
+
+                $user->revokeSessions();
+
+                event(new PasswordReset($user));
+            }
+        );
+
+        if ($status === PasswordBroker::PASSWORD_RESET) {
+            return redirect()
+                ->route('login')
+                ->with('status', __('Your password has been reset. You can sign in now.'));
+        }
+
+        return back()
+            ->withInput($request->only('email'))
+            ->withErrors(['email' => __($status)]);
+    }
+
+    public function showVerifyEmail(Request $request): View|RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->intended(route('workspace'));
+        }
+
+        return view('auth.verify-email');
+    }
+
+    public function verifyEmail(EmailVerificationRequest $request): RedirectResponse
+    {
+        $request->fulfill();
+
+        return redirect()
+            ->intended(route('workspace'))
+            ->with('status', __('Your email address has been verified.'));
+    }
+
+    public function resendVerificationEmail(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->intended(route('workspace'));
+        }
+
+        $user->sendEmailVerificationNotification();
+
+        return back()->with('status', __('A new verification link has been sent to your email address.'));
     }
 
     public function logout(Request $request): RedirectResponse

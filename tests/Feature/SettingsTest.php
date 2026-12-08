@@ -96,6 +96,11 @@ it('updates account profile and password with current password verification', fu
         ->call('openSettingsModal', 'account')
         ->set('settingsProfileName', 'Ariela Architect')
         ->set('settingsProfileEmail', 'ariela@airel.test')
+        // Changing email without current password must be rejected
+        ->call('updateAccountProfile')
+        ->assertHasErrors(['settingsProfileCurrentPassword'])
+        // Providing current password allows email change
+        ->set('settingsProfileCurrentPassword', 'old-password-123')
         ->call('updateAccountProfile')
         ->assertHasNoErrors()
         // Wrong current password should fail validation
