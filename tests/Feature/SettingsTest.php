@@ -134,7 +134,7 @@ it('switches application language between English and Bahasa Indonesia persisten
         ->call('openSettingsModal', 'workspace')
         ->call('updateLocale', 'id')
         ->assertSet('settingsLocale', 'id')
-        ->assertSee('Graf Pengetahuan')
+        ->assertSee('Peta Catatan')
         ->assertSee('Tabel & Kanban');
 
     expect($user->fresh()->locale)->toBe('id');
@@ -143,6 +143,6 @@ it('switches application language between English and Bahasa Indonesia persisten
     $this->actingAs($user->fresh())
         ->get(route('workspace'))
         ->assertOk()
-        ->assertSee('Graf Pengetahuan')
+        ->assertSee('Peta Catatan')
         ->assertSee('Pengaturan');
 });
