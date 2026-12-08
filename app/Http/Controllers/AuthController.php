@@ -17,8 +17,10 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function showLogin(): View
+    public function showLogin(Request $request): View
     {
+        $this->storeSafeIntendedNext($request);
+
         return view('auth.login');
     }
 
@@ -64,11 +66,13 @@ class AuthController extends Controller
         Auth::login($demoUser, true);
         $request->session()->regenerate();
 
-        return redirect()->route('workspace');
+        return redirect()->intended(route('workspace'));
     }
 
-    public function showRegister(): View
+    public function showRegister(Request $request): View
     {
+        $this->storeSafeIntendedNext($request);
+
         return view('auth.register');
     }
 
@@ -94,7 +98,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('workspace');
+        return redirect()->intended(route('workspace'));
     }
 
     public function logout(Request $request): RedirectResponse
@@ -126,6 +130,16 @@ class AuthController extends Controller
         Carbon::setLocale($locale);
 
         return back();
+    }
+
+    private function storeSafeIntendedNext(Request $request): void
+    {
+        $next = (string) $request->query('next', '');
+
+        // Only accept strict relative shared-note paths to prevent open redirects.
+        if (preg_match('#^/s/[A-Za-z0-9_-]{8,64}$#', $next) === 1) {
+            redirect()->setIntendedUrl($next);
+        }
     }
 
     private function ensureWorkspaceExists(User $user): void

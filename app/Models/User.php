@@ -12,7 +12,17 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'locale'])]
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'locale',
+    'theme',
+    'accent',
+    'editor_font',
+    'page_width',
+    'idle_timeout_minutes',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -29,6 +39,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'idle_timeout_minutes' => 'integer',
         ];
     }
 

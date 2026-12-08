@@ -35,6 +35,7 @@
                 @php
                     $tabs = [
                         ['id' => 'workspace', 'label' => __('Workspace'), 'count' => null],
+                        ['id' => 'appearance', 'label' => __('Appearance'), 'count' => null],
                         ['id' => 'sharing', 'label' => __('Shared Links'), 'count' => $sharedCount],
                         ['id' => 'tags', 'label' => __('Tags'), 'count' => $tagCount],
                         ['id' => 'account', 'label' => __('Account'), 'count' => null],
@@ -66,6 +67,8 @@
                     <h3 class="text-sm font-semibold text-[#111111]">
                         @if ($settingsTab === 'workspace')
                             {{ __('Workspace Settings') }}
+                        @elseif ($settingsTab === 'appearance')
+                            {{ __('Appearance & Customization') }}
                         @elseif ($settingsTab === 'sharing')
                             {{ __('Shared Links') }}
                         @elseif ($settingsTab === 'tags')
@@ -215,7 +218,129 @@
                             @endif
                         </section>
 
-                    {{-- TAB 2: SHARED LINKS --}}
+                    {{-- TAB 2: APPEARANCE & CUSTOMIZATION --}}
+                    @elseif ($settingsTab === 'appearance')
+                        {{-- Theme Mode --}}
+                        <section aria-label="{{ __('Theme') }}">
+                            <p class="text-xs font-medium text-[#111111]">{{ __('Theme') }}</p>
+                            <p class="mt-0.5 text-[11px] text-[#71717A]">{{ __('Switch between crisp paper, dark obsidian, or warm sepia.') }}</p>
+                            <div class="mt-2.5 grid grid-cols-3 gap-2">
+                                @php
+                                    $themeCards = [
+                                        ['id' => 'light', 'label' => __('Light'), 'bg' => '#FFFFFF', 'ink' => '#111111', 'border' => '#EBEBEA'],
+                                        ['id' => 'dark', 'label' => __('Dark'), 'bg' => '#0C0C0E', 'ink' => '#F4F4F5', 'border' => '#27272E'],
+                                        ['id' => 'sepia', 'label' => __('Sepia'), 'bg' => '#FAF6EE', 'ink' => '#1C1917', 'border' => '#DFD5C3'],
+                                    ];
+                                @endphp
+                                @foreach ($themeCards as $tc)
+                                    <button
+                                        type="button"
+                                        wire:click="updateAppearance('theme', '{{ $tc['id'] }}')"
+                                        aria-pressed="{{ $settingsTheme === $tc['id'] ? 'true' : 'false' }}"
+                                        class="flex flex-col rounded-lg border p-2.5 text-left transition {{ $settingsTheme === $tc['id'] ? 'border-[#111111] ring-1 ring-[#111111]' : 'border-[#EBEBEA] hover:border-[#D4D4D8]' }}"
+                                    >
+                                        <span
+                                            class="mb-2 flex h-9 w-full items-end rounded border p-1.5 font-mono text-[10px] font-semibold"
+                                            style="background-color: {{ $tc['bg'] }}; color: {{ $tc['ink'] }}; border-color: {{ $tc['border'] }};"
+                                            aria-hidden="true"
+                                        >Aa</span>
+                                        <span class="text-xs font-medium text-[#111111]">{{ $tc['label'] }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </section>
+
+                        {{-- Accent Color --}}
+                        <section aria-label="{{ __('Accent Color') }}" class="border-t border-[#EBEBEA] pt-5">
+                            <p class="text-xs font-medium text-[#111111]">{{ __('Accent Color') }}</p>
+                            <p class="mt-0.5 text-[11px] text-[#71717A]">{{ __('Applied to primary actions, active nodes, and focus outlines.') }}</p>
+                            <div class="mt-2.5 flex flex-wrap gap-2">
+                                @php
+                                    $accents = [
+                                        ['id' => 'mono', 'label' => __('Monochrome'), 'swatch' => '#111111'],
+                                        ['id' => 'indigo', 'label' => 'Indigo', 'swatch' => '#4338CA'],
+                                        ['id' => 'emerald', 'label' => 'Emerald', 'swatch' => '#047857'],
+                                        ['id' => 'amber', 'label' => 'Amber', 'swatch' => '#B45309'],
+                                        ['id' => 'rose', 'label' => 'Rose', 'swatch' => '#BE123C'],
+                                    ];
+                                @endphp
+                                @foreach ($accents as $acc)
+                                    <button
+                                        type="button"
+                                        wire:click="updateAppearance('accent', '{{ $acc['id'] }}')"
+                                        aria-pressed="{{ $settingsAccent === $acc['id'] ? 'true' : 'false' }}"
+                                        class="inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium transition {{ $settingsAccent === $acc['id'] ? 'border-[#111111] bg-[#F4F4F5] text-[#111111]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] hover:border-[#D4D4D8]' }}"
+                                    >
+                                        <span class="h-3 w-3 rounded-full" style="background-color: {{ $acc['swatch'] }}" aria-hidden="true"></span>
+                                        <span>{{ $acc['label'] }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </section>
+
+                        {{-- Editor Font & Page Width --}}
+                        <div class="grid grid-cols-1 gap-5 border-t border-[#EBEBEA] pt-5 sm:grid-cols-2">
+                            <section aria-label="{{ __('Reading Font') }}">
+                                <p class="text-xs font-medium text-[#111111]">{{ __('Reading Font') }}</p>
+                                <div class="mt-2 grid grid-cols-3 gap-1.5">
+                                    @foreach (['sans' => 'Sans', 'serif' => 'Serif', 'mono' => 'Mono'] as $fontKey => $fontLabel)
+                                        <button
+                                            type="button"
+                                            wire:click="updateAppearance('editor_font', '{{ $fontKey }}')"
+                                            aria-pressed="{{ $settingsEditorFont === $fontKey ? 'true' : 'false' }}"
+                                            class="rounded-md border px-2 py-1.5 text-xs font-medium transition {{ $settingsEditorFont === $fontKey ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                                        >{{ $fontLabel }}</button>
+                                    @endforeach
+                                </div>
+                            </section>
+
+                            <section aria-label="{{ __('Document Width') }}">
+                                <p class="text-xs font-medium text-[#111111]">{{ __('Document Width') }}</p>
+                                <div class="mt-2 grid grid-cols-3 gap-1.5">
+                                    @foreach (['focused' => __('Focused'), 'standard' => __('Standard'), 'wide' => __('Wide')] as $wKey => $wLabel)
+                                        <button
+                                            type="button"
+                                            wire:click="updateAppearance('page_width', '{{ $wKey }}')"
+                                            aria-pressed="{{ $settingsPageWidth === $wKey ? 'true' : 'false' }}"
+                                            class="rounded-md border px-2 py-1.5 text-xs font-medium transition {{ $settingsPageWidth === $wKey ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                                        >{{ $wLabel }}</button>
+                                    @endforeach
+                                </div>
+                            </section>
+                        </div>
+
+                        {{-- Install PWA App Card --}}
+                        <section
+                            x-data="{ canInstall: Boolean(window.__airelDeferredInstallPrompt), installed: false }"
+                            @pwa-installable.window="canInstall = true"
+                            @pwa-installed.window="canInstall = false; installed = true"
+                            aria-label="{{ __('Install App (PWA)') }}"
+                            class="border-t border-[#EBEBEA] pt-5"
+                        >
+                            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-3.5">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-[#111111]">{{ __('Install Airel as an App') }}</p>
+                                    <p class="mt-0.5 text-[11px] text-[#71717A]">
+                                        {{ __('Add Airel to your home screen or desktop for faster standalone startup.') }}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    x-show="canInstall"
+                                    @click="window.installAirelPwa && window.installAirelPwa()"
+                                    class="shrink-0 rounded-md bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
+                                >
+                                    {{ __('Install App') }}
+                                </button>
+                                <span
+                                    x-show="!canInstall"
+                                    class="font-mono text-[10px] text-[#71717A]"
+                                    x-text="installed ? @js(__('Installed')) : @js(__('Use browser Add to Home Screen'))"
+                                ></span>
+                            </div>
+                        </section>
+
+                    {{-- TAB 3: SHARED LINKS --}}
                     @elseif ($settingsTab === 'sharing')
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs text-[#71717A]">
@@ -441,6 +566,24 @@
                                 </button>
                             </div>
                         </form>
+
+                        {{-- Optional Idle Auto-Logout Timeout --}}
+                        <section aria-label="{{ __('Idle Auto-Logout') }}" class="border-t border-[#EBEBEA] pt-5">
+                            <h4 class="font-mono text-[10px] font-medium uppercase tracking-wider text-[#71717A]">{{ __('Idle Auto-Logout') }}</h4>
+                            <p class="mt-1 text-xs text-[#71717A]">
+                                {{ __('Automatically sign out after inactivity (shows a 60-second warning first so you never lose work).') }}
+                            </p>
+                            <div class="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                @foreach ([0 => __('Off'), 15 => '15 min', 30 => '30 min', 60 => '60 min'] as $mins => $label)
+                                    <button
+                                        type="button"
+                                        wire:click="updateIdleTimeout({{ $mins }})"
+                                        aria-pressed="{{ $settingsIdleTimeout === $mins ? 'true' : 'false' }}"
+                                        class="rounded-md border px-2.5 py-1.5 text-xs font-medium transition {{ $settingsIdleTimeout === $mins ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                                    >{{ $label }}</button>
+                                @endforeach
+                            </div>
+                        </section>
                     @endif
                 </div>
             </div>

@@ -147,10 +147,10 @@
             >
                 <defs>
                     <marker id="edge-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#A1A1AA" />
+                        <path d="M 0 1 L 10 5 L 0 9 z" style="fill: var(--airel-edge)" />
                     </marker>
                     <marker id="edge-arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111" />
+                        <path d="M 0 1 L 10 5 L 0 9 z" style="fill: var(--airel-accent)" />
                     </marker>
                 </defs>
 

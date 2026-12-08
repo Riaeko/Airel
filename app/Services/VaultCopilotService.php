@@ -21,6 +21,7 @@ class VaultCopilotService
      */
     public function synthesizePage(Page $page): array
     {
+        $page->loadMissing(['workspace', 'tags:id,name']);
         $workspace = $page->workspace;
         $candidates = $this->unlinkedCandidates($page);
 
@@ -82,6 +83,7 @@ class VaultCopilotService
      */
     public function suggestMissingLinks(Page $page): array
     {
+        $page->loadMissing(['workspace', 'tags:id,name', 'aiInsight']);
         $workspace = $page->workspace;
         $candidates = $this->unlinkedCandidates($page);
         $existingInsight = $page->aiInsight;
@@ -250,6 +252,7 @@ PROMPT;
      */
     public function structureNote(Page $page): array
     {
+        $page->loadMissing('workspace');
         $workspace = $page->workspace;
 
         $prompt = <<<PROMPT
@@ -306,6 +309,7 @@ PROMPT;
      */
     public function generateFlashcards(Page $page): array
     {
+        $page->loadMissing('workspace');
         $workspace = $page->workspace;
 
         $prompt = <<<PROMPT
@@ -374,6 +378,7 @@ PROMPT;
         $orphans = Page::query()
             ->inWorkspace($workspace)
             ->orphans()
+            ->with(['workspace', 'tags:id,name', 'aiInsight'])
             ->ordered()
             ->limit(6)
             ->get();
@@ -604,8 +609,10 @@ PROMPT;
             }
         }
 
-        foreach ($page->tags()->pluck('name') as $tagName) {
-            $concepts->push($tagName);
+        $page->loadMissing('tags:id,name');
+
+        foreach ($page->tags as $tag) {
+            $concepts->push($tag->name);
         }
 
         if ($page->category) {
@@ -627,8 +634,9 @@ PROMPT;
      */
     private function fallbackSuggestedLinks(Page $page, Collection $candidates): array
     {
+        $page->loadMissing('tags:id');
         $sourceTokens = $this->extractKeywords($page->title.' '.($page->content ?? ''));
-        $sourceTagIds = $page->tags()->pluck('tags.id')->all();
+        $sourceTagIds = $page->tags->pluck('id')->all();
 
         return $candidates
             ->map(function (Page $candidate) use ($sourceTokens, $sourceTagIds, $page): array {

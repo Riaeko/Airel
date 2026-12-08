@@ -29,6 +29,7 @@ use Illuminate\Support\Str;
     'graph_x',
     'graph_y',
     'last_edited_at',
+    'last_edited_by',
     'share_token',
     'share_permission',
 ])]
@@ -97,9 +98,22 @@ class Page extends Model
         return filled($this->share_token) && $this->share_permission !== null;
     }
 
-    public function canBeEditedByGuest(): bool
+    public function isEditableShare(): bool
     {
         return $this->isShared() && $this->share_permission === SharePermission::Edit;
+    }
+
+    public function canBeEditedBy(?User $user): bool
+    {
+        return $user instanceof User && $this->isEditableShare();
+    }
+
+    /**
+     * @deprecated Use isEditableShare() / canBeEditedBy($user) instead.
+     */
+    public function canBeEditedByGuest(): bool
+    {
+        return $this->isEditableShare();
     }
 
     public function shareUrl(): ?string
@@ -115,6 +129,14 @@ class Page extends Model
     public function workspace(): BelongsTo
     {
         return $this->belongsTo(Workspace::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function lastEditedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'last_edited_by');
     }
 
     /**
@@ -243,12 +265,26 @@ class Page extends Model
      */
     public function scopeSearch(Builder $query, string $term): void
     {
-        $like = '%'.trim($term).'%';
+        $clean = trim($term);
 
-        $query->where(function (Builder $subQuery) use ($like): void {
+        if ($clean === '') {
+            return;
+        }
+
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $clean);
+        $like = '%'.$escaped.'%';
+        $driver = $query->getConnection()->getDriverName();
+
+        $query->where(function (Builder $subQuery) use ($like, $clean, $driver): void {
             $subQuery->where('title', 'like', $like)
-                ->orWhere('content', 'like', $like)
                 ->orWhere('category', 'like', $like);
+
+            if (in_array($driver, ['mysql', 'mariadb'], true) && mb_strlen($clean, 'UTF-8') >= 3) {
+                $subQuery->orWhereFullText(['title', 'content'], $clean)
+                    ->orWhere('content', 'like', $like);
+            } else {
+                $subQuery->orWhere('content', 'like', $like);
+            }
         });
     }
 

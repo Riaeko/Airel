@@ -4,6 +4,7 @@
 
 <div
     x-data="{
+        pendingQuestion: '',
         scrollChatToBottom() {
             this.$nextTick(() => {
                 const container = this.$refs.aiScroll;
@@ -14,9 +15,16 @@
                     behavior: reduced ? 'auto' : 'smooth',
                 });
             });
+        },
+        handleAskSubmit() {
+            const val = (this.$refs.vaultInput?.value || '').trim();
+            if (val !== '') {
+                this.pendingQuestion = val;
+            }
+            this.scrollChatToBottom();
         }
     }"
-    @vault-chat-updated.window="scrollChatToBottom()"
+    @vault-chat-updated.window="pendingQuestion = ''; scrollChatToBottom()"
     class="flex h-full flex-col"
 >
     {{-- AI Sidebar Header --}}
@@ -276,6 +284,16 @@
                     </p>
                 @endforelse
 
+                {{-- Optimistic User Bubble Shown Immediately on Enter --}}
+                <div
+                    x-show="pendingQuestion !== ''"
+                    x-cloak
+                    class="rounded-lg border border-[#EBEBEA] bg-[#F4F4F5] px-3 py-2.5 text-xs leading-relaxed text-[#111111]"
+                >
+                    <p class="mb-1 font-mono text-[10px] uppercase tracking-wider text-[#71717A]">{{ __('You') }}</p>
+                    <p x-text="pendingQuestion"></p>
+                </div>
+
                 <div
                     wire:loading
                     wire:target="askVault"
@@ -290,11 +308,12 @@
     </div>
 
     {{-- Sticky Ask Your Vault Input --}}
-    <form wire:submit="askVault" @submit="scrollChatToBottom()" class="border-t border-[#EBEBEA] bg-[#FBFBFA] p-3">
+    <form wire:submit="askVault" @submit="handleAskSubmit()" class="border-t border-[#EBEBEA] bg-[#FBFBFA] p-3">
         <label for="vault-question-input" class="sr-only">{{ __('Ask across all notes...') }}</label>
         <div class="flex items-center gap-1.5">
             <input
                 id="vault-question-input"
+                x-ref="vaultInput"
                 type="text"
                 wire:model="vaultQuestion"
                 placeholder="{{ __('Ask across all notes...') }}"

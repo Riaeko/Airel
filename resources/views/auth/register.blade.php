@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#FFFFFF">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('icons/icon.svg') }}">
+    <script>try{var t=localStorage.getItem('airel.theme');if(t)document.documentElement.dataset.theme=t;var a=localStorage.getItem('airel.accent');if(a)document.documentElement.dataset.accent=a;}catch(e){}</script>
     <title>{{ __('Create account') }} | Airel</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])

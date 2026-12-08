@@ -18,12 +18,14 @@ class WikiLinkSyncService
     /**
      * Parse all [[Target Title]] references in the page content, upsert active
      * links with surrounding context snippets, and prune stale outgoing links.
+     *
+     * @param  Collection<string, Page>|null  $preloadedPagesByTitle
      */
-    public function syncLinksForPage(Page $page): void
+    public function syncLinksForPage(Page $page, ?Collection $preloadedPagesByTitle = null): void
     {
         $content = (string) ($page->content ?? '');
 
-        $pagesByTitle = $this->workspacePagesByNormalizedTitle($page->workspace_id);
+        $pagesByTitle = $preloadedPagesByTitle ?? $this->workspacePagesByNormalizedTitle($page->workspace_id);
         $desiredLinks = $this->extractResolvedLinks($content, $page->id, $pagesByTitle);
 
         DB::transaction(function () use ($page, $desiredLinks): void {
@@ -62,6 +64,25 @@ class WikiLinkSyncService
                 ['workspace_id', 'context_snippet', 'updated_at'],
             );
         });
+    }
+
+    /**
+     * Batch-sync links for multiple pages in one workspace without N+1 title map queries.
+     *
+     * @param  Collection<int, Page>|null  $pages
+     */
+    public function syncLinksForWorkspace(Workspace|int $workspace, ?Collection $pages = null): void
+    {
+        $workspaceId = $workspace instanceof Workspace ? $workspace->getKey() : $workspace;
+        $pagesByTitle = $this->workspacePagesByNormalizedTitle($workspaceId);
+
+        $targets = $pages ?? Page::query()
+            ->where('workspace_id', $workspaceId)
+            ->get(['id', 'workspace_id', 'content']);
+
+        foreach ($targets as $page) {
+            $this->syncLinksForPage($page, $pagesByTitle);
+        }
     }
 
     /**
@@ -129,7 +150,7 @@ class WikiLinkSyncService
             );
         }
 
-        return $this->enableInteractiveChecklists($output);
+        return $this->enhanceImagesForLazyLoading($this->enableInteractiveChecklists($output));
     }
 
     /**
@@ -205,9 +226,11 @@ class WikiLinkSyncService
             );
         }
 
-        return $interactiveChecklists
+        $rendered = $interactiveChecklists
             ? $this->enableInteractiveChecklists($output)
             : $output;
+
+        return $this->enhanceImagesForLazyLoading($rendered);
     }
 
     /**
@@ -466,6 +489,42 @@ class WikiLinkSyncService
             $title,
             $icon,
             $label
+        );
+    }
+
+    /**
+     * Apply async decoding to all Markdown images and lazy-load every image below the fold.
+     */
+    private function enhanceImagesForLazyLoading(string $html): string
+    {
+        if (! str_contains($html, '<img')) {
+            return $html;
+        }
+
+        $imageIndex = 0;
+
+        return (string) preg_replace_callback(
+            '/<img\b([^>]*?)>/i',
+            function (array $matches) use (&$imageIndex): string {
+                $attrs = rtrim($matches[1], " \t\r\n/");
+                $index = $imageIndex++;
+
+                if (! preg_match('/\bdecoding=/i', $attrs)) {
+                    $attrs .= ' decoding="async"';
+                }
+
+                // Keep the very first image eager if above the fold; lazy-load all subsequent images below the fold.
+                if ($index > 0 && ! preg_match('/\bloading=/i', $attrs)) {
+                    $attrs .= ' loading="lazy"';
+                }
+
+                if (! preg_match('/\bclass=/i', $attrs)) {
+                    $attrs .= ' class="my-3 max-w-full h-auto rounded-lg border border-[#EBEBEA]"';
+                }
+
+                return '<img'.$attrs.'>';
+            },
+            $html
         );
     }
 

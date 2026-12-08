@@ -5,6 +5,14 @@
         leftSidebarOpen: localStorage.getItem('airel.leftSidebar') !== 'closed',
         rightSidebarOpen: localStorage.getItem('airel.rightSidebar') !== 'closed',
         templateMenuOpen: false,
+        optimisticTheme: document.documentElement.dataset.theme || 'light',
+        cycleThemeOptimistic() {
+            const order = ['light', 'dark', 'sepia'];
+            const next = order[(order.indexOf(this.optimisticTheme) + 1) % order.length];
+            this.optimisticTheme = next;
+            window.dispatchEvent(new CustomEvent('appearance-updated', { detail: { theme: next } }));
+            $wire.updateAppearance('theme', next);
+        },
         toggleLeftSidebar() {
             if (window.innerWidth < 1024) {
                 this.mobileNavOpen = !this.mobileNavOpen;
@@ -404,7 +412,7 @@
                     :aria-expanded="leftSidebarOpen ? 'true' : 'false'"
                     aria-label="Toggle left sidebar"
                     title="Toggle sidebar (Ctrl+\)"
-                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111] lg:flex"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                         <rect x="2" y="2.5" width="12" height="11" rx="1.75" />
@@ -449,12 +457,22 @@
 
                 <button
                     type="button"
+                    @click="cycleThemeOptimistic()"
+                    aria-label="{{ __('Theme') }}"
+                    title="{{ __('Theme') }}"
+                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] text-xs text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111]"
+                >
+                    <span aria-hidden="true" x-text="optimisticTheme === 'dark' ? '☾' : (optimisticTheme === 'sepia' ? '◐' : '☀')"></span>
+                </button>
+
+                <button
+                    type="button"
                     @click="toggleRightSidebar()"
                     :aria-expanded="rightSidebarOpen ? 'true' : 'false'"
                     aria-label="{{ __('Vault AI') }}"
                     title="Toggle Vault AI sidebar (Ctrl+Shift+\)"
                     :class="rightSidebarOpen ? 'border-[#EBEBEA] bg-[#FBFBFA] text-[#52525B] hover:border-[#111111] hover:text-[#111111]' : 'border-[#111111] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]'"
-                    class="flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition"
+                    class="hidden h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition lg:flex"
                 >
                     <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                         <rect x="2" y="2.5" width="12" height="11" rx="1.75" />
@@ -466,7 +484,7 @@
         </header>
 
         {{-- Active Mode Content --}}
-        <main class="flex-1 overflow-y-auto">
+        <main class="flex-1 overflow-y-auto pb-20 lg:pb-0">
             @if ($viewMode === 'document')
                 @include('livewire.partials.document-view')
             @elseif ($viewMode === 'graph')
@@ -475,6 +493,86 @@
                 @include('livewire.partials.database-view')
             @endif
         </main>
+
+        {{-- Mobile Bottom Navigation Bar (Thumb-friendly native app feel) --}}
+        <nav
+            aria-label="Mobile workspace navigation"
+            class="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#EBEBEA] bg-[#FBFBFA]/95 backdrop-blur-xs lg:hidden"
+        >
+            <div class="grid h-14 grid-cols-5">
+                <button
+                    type="button"
+                    @click="mobileNavOpen = !mobileNavOpen; mobileAiOpen = false"
+                    :aria-pressed="mobileNavOpen ? 'true' : 'false'"
+                    :class="mobileNavOpen ? 'text-[#111111] font-semibold' : 'text-[#71717A]'"
+                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke-linecap="round" />
+                    </svg>
+                    <span>{{ __('Pages') }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setViewMode('document')"
+                    @click="mobileNavOpen = false; mobileAiOpen = false"
+                    aria-current="{{ $viewMode === 'document' ? 'page' : 'false' }}"
+                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition {{ $viewMode === 'document' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <rect x="3" y="2" width="10" height="12" rx="1.5" />
+                        <path d="M5.5 5.5h5M5.5 8.5h5M5.5 11h3" stroke-linecap="round" />
+                    </svg>
+                    <span>{{ __('Editor') }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setViewMode('graph')"
+                    @click="mobileNavOpen = false; mobileAiOpen = false"
+                    aria-current="{{ $viewMode === 'graph' ? 'page' : 'false' }}"
+                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition {{ $viewMode === 'graph' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <circle cx="4" cy="4" r="1.75" />
+                        <circle cx="12" cy="5" r="1.75" />
+                        <circle cx="8" cy="12" r="1.75" />
+                        <path d="M5.6 4.4l4.7.4M4.8 5.5l2.4 4.8M11.2 6.5l-2.3 4" />
+                    </svg>
+                    <span>{{ __('Graph') }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="setViewMode('database')"
+                    @click="mobileNavOpen = false; mobileAiOpen = false"
+                    aria-current="{{ $viewMode === 'database' ? 'page' : 'false' }}"
+                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition {{ $viewMode === 'database' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <rect x="2" y="2.5" width="3.5" height="11" rx="1" />
+                        <rect x="6.25" y="2.5" width="3.5" height="8" rx="1" />
+                        <rect x="10.5" y="2.5" width="3.5" height="10" rx="1" />
+                    </svg>
+                    <span>{{ __('Board') }}</span>
+                </button>
+
+                <button
+                    type="button"
+                    @click="mobileAiOpen = !mobileAiOpen; mobileNavOpen = false"
+                    :aria-pressed="mobileAiOpen ? 'true' : 'false'"
+                    :class="mobileAiOpen ? 'text-[#111111] font-semibold' : 'text-[#71717A]'"
+                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <circle cx="8" cy="8" r="5.5" />
+                        <circle cx="8" cy="8" r="1.75" fill="currentColor" />
+                    </svg>
+                    <span>{{ __('Vault AI') }}</span>
+                </button>
+            </div>
+        </nav>
     </div>
 
     {{-- RIGHT SIDEBAR (320px, #FBFBFA): Groq AI Vault Intelligence --}}

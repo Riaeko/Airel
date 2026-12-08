@@ -8,6 +8,21 @@ function createSvgElement(tag, attrs = {}) {
     return el;
 }
 
+function readThemePalette() {
+    const styles = getComputedStyle(document.documentElement);
+    const get = (name, fallback) => (styles.getPropertyValue(name) || '').trim() || fallback;
+    return {
+        bg: get('--airel-bg', '#FFFFFF'),
+        ink: get('--airel-ink', '#111111'),
+        edge: get('--airel-edge', '#D4D4D8'),
+        accent: get('--airel-accent', '#111111'),
+        accentFg: get('--airel-accent-fg', '#FFFFFF'),
+        orphanBg: get('--airel-orphan-bg', '#FFFBEB'),
+        orphanBorder: get('--airel-orphan-border', '#B45309'),
+        orphanInk: get('--airel-orphan-ink', '#92400E'),
+    };
+}
+
 function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
     return {
         nodes: [],
@@ -24,6 +39,9 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
 
         init() {
             this.syncGraph(initialGraph, initialActivePageId);
+            window.addEventListener('appearance-updated', () => {
+                this.$nextTick(() => this.renderSvg());
+            });
         },
 
         syncGraph(graph, activeId) {
@@ -129,6 +147,8 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
             this.edgeElements.clear();
             this.nodeElements.clear();
 
+            const palette = readThemePalette();
+
             for (const edge of this.visibleEdges) {
                 const pts = this.edgeEndpoints(edge);
                 const line = createSvgElement('line', {
@@ -136,7 +156,7 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                     y1: pts.y1,
                     x2: pts.x2,
                     y2: pts.y2,
-                    stroke: '#D4D4D8',
+                    stroke: palette.edge,
                     'stroke-width': '1.25',
                     'stroke-opacity': '0.9',
                     'marker-end': 'url(#edge-arrow)',
@@ -160,7 +180,7 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                         createSvgElement('circle', {
                             r: radius + 6,
                             fill: 'none',
-                            stroke: '#111111',
+                            stroke: palette.accent,
                             'stroke-width': '1',
                             'stroke-dasharray': '3 3',
                         })
@@ -170,8 +190,8 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                 group.appendChild(
                     createSvgElement('circle', {
                         r: radius,
-                        fill: isOrphan ? '#FFFBEB' : isActive ? '#111111' : '#FFFFFF',
-                        stroke: isOrphan ? '#B45309' : '#111111',
+                        fill: isOrphan ? palette.orphanBg : isActive ? palette.accent : palette.bg,
+                        stroke: isOrphan ? palette.orphanBorder : isActive ? palette.accent : palette.ink,
                         'stroke-width': isActive ? '2' : '1.5',
                         'stroke-dasharray': isOrphan ? '4 2' : 'none',
                     })
@@ -180,7 +200,7 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                 const countText = createSvgElement('text', {
                     'text-anchor': 'middle',
                     dy: '0.35em',
-                    fill: isOrphan ? '#92400E' : isActive ? '#FFFFFF' : '#111111',
+                    fill: isOrphan ? palette.orphanInk : isActive ? palette.accentFg : palette.ink,
                     'font-family': 'JetBrains Mono, ui-monospace, monospace',
                     'font-size': '10',
                     'font-weight': '600',
@@ -192,7 +212,7 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
                 const labelText = createSvgElement('text', {
                     y: radius + 16,
                     'text-anchor': 'middle',
-                    fill: isOrphan ? '#92400E' : '#111111',
+                    fill: isOrphan ? palette.orphanInk : palette.ink,
                     'font-family': 'Inter, ui-sans-serif, system-ui, sans-serif',
                     'font-size': '11.5',
                     'font-weight': '500',
@@ -236,9 +256,10 @@ function createAirelKnowledgeGraph(initialGraph, initialActivePageId) {
         },
 
         updateHighlights() {
+            const palette = readThemePalette();
             for (const { edge, el } of this.edgeElements.values()) {
                 const highlighted = this.isEdgeHighlighted(edge);
-                el.setAttribute('stroke', highlighted ? '#111111' : '#D4D4D8');
+                el.setAttribute('stroke', highlighted ? palette.accent : palette.edge);
                 el.setAttribute('stroke-width', highlighted ? '1.85' : '1.25');
                 el.setAttribute('stroke-opacity', this.hoveredId && !highlighted ? '0.25' : '0.9');
                 el.setAttribute('marker-end', highlighted ? 'url(#edge-arrow-active)' : 'url(#edge-arrow)');
@@ -574,6 +595,8 @@ function createAirelCommandPalette(initialPages, exportZipUrl) {
                 { id: 'act-settings', group: 'Settings', icon: '⚙', label: 'Open Workspace & Account Settings', meta: 'Settings', run: () => this.$wire.openSettingsModal('workspace') },
                 { id: 'act-settings-sharing', group: 'Settings', icon: '↗', label: 'Manage Shared Links', meta: 'Settings', run: () => this.$wire.openSettingsModal('sharing') },
                 { id: 'act-settings-tags', group: 'Settings', icon: '#', label: 'Manage Workspace Tags', meta: 'Settings', run: () => this.$wire.openSettingsModal('tags') },
+                { id: 'act-appearance', group: 'Appearance', icon: '◐', label: 'Appearance & Theme Settings', meta: 'Theme', run: () => this.$wire.openSettingsModal('appearance') },
+                { id: 'act-cycle-theme', group: 'Appearance', icon: '☀', label: 'Switch Theme (Light / Dark / Sepia)', meta: 'Theme', run: () => this.$wire.cycleTheme() },
                 { id: 'act-lang-id', group: 'Language', icon: 'ID', label: 'Ganti Bahasa ke Bahasa Indonesia', meta: 'Bahasa', run: () => this.$wire.updateLocale('id') },
                 { id: 'act-lang-en', group: 'Language', icon: 'EN', label: 'Switch Language to English', meta: 'Language', run: () => this.$wire.updateLocale('en') },
                 { id: 'act-daily', group: 'Actions', icon: '📅', label: "Open Today's Daily Note", meta: 'Daily', run: () => this.$wire.openOrCreateDailyNote() },
@@ -645,9 +668,131 @@ function createAirelCommandPalette(initialPages, exportZipUrl) {
     };
 }
 
+function createAirelIdleGuard(initialMinutes) {
+    return {
+        timeoutMinutes: Number(initialMinutes || 0),
+        warningVisible: false,
+        countdown: 60,
+        lastActivityAt: Date.now(),
+        intervalId: null,
+
+        init() {
+            const markActive = () => {
+                if (!this.warningVisible) {
+                    this.lastActivityAt = Date.now();
+                }
+            };
+
+            ['mousemove', 'keydown', 'pointerdown', 'scroll', 'touchstart'].forEach((evt) => {
+                window.addEventListener(evt, markActive, { passive: true });
+            });
+
+            this.startWatcher();
+        },
+
+        updateTimeout(minutes) {
+            this.timeoutMinutes = Number(minutes || 0);
+            this.warningVisible = false;
+            this.countdown = 60;
+            this.lastActivityAt = Date.now();
+        },
+
+        staySignedIn() {
+            this.warningVisible = false;
+            this.countdown = 60;
+            this.lastActivityAt = Date.now();
+        },
+
+        startWatcher() {
+            if (this.intervalId) {
+                clearInterval(this.intervalId);
+            }
+
+            this.intervalId = setInterval(() => {
+                if (this.timeoutMinutes <= 0) {
+                    this.warningVisible = false;
+                    return;
+                }
+
+                const totalMs = this.timeoutMinutes * 60 * 1000;
+                const elapsedMs = Date.now() - this.lastActivityAt;
+                const remainingSec = Math.ceil((totalMs - elapsedMs) / 1000);
+
+                if (remainingSec <= 0) {
+                    clearInterval(this.intervalId);
+                    this.$refs.autoLogoutForm?.submit();
+                    return;
+                }
+
+                if (remainingSec <= 60) {
+                    this.warningVisible = true;
+                    this.countdown = remainingSec;
+                }
+            }, 1000);
+        },
+    };
+}
+
+function applyAppearanceToDocument(detail) {
+    const root = document.documentElement;
+    if (detail.theme) {
+        root.dataset.theme = detail.theme;
+        try { localStorage.setItem('airel.theme', detail.theme); } catch (e) {}
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+            metaTheme.setAttribute('content', detail.theme === 'dark' ? '#0C0C0E' : detail.theme === 'sepia' ? '#FAF6EE' : '#FFFFFF');
+        }
+    }
+    if (detail.accent) {
+        root.dataset.accent = detail.accent;
+        try { localStorage.setItem('airel.accent', detail.accent); } catch (e) {}
+    }
+    if (detail.editorFont) {
+        root.dataset.editorFont = detail.editorFont;
+    }
+    if (detail.pageWidth) {
+        root.dataset.pageWidth = detail.pageWidth;
+    }
+}
+
+window.addEventListener('appearance-updated', (event) => {
+    applyAppearanceToDocument(event.detail || {});
+});
+
+// PWA Install Prompt + Service Worker Registration
+window.__airelDeferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    window.__airelDeferredInstallPrompt = event;
+    window.dispatchEvent(new CustomEvent('pwa-installable'));
+});
+
+window.addEventListener('appinstalled', () => {
+    window.__airelDeferredInstallPrompt = null;
+    window.dispatchEvent(new CustomEvent('pwa-installed'));
+});
+
+window.installAirelPwa = async () => {
+    const promptEvent = window.__airelDeferredInstallPrompt;
+    if (!promptEvent) {
+        return;
+    }
+    promptEvent.prompt();
+    await promptEvent.userChoice;
+    window.__airelDeferredInstallPrompt = null;
+};
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
+
 window.airelKnowledgeGraph = createAirelKnowledgeGraph;
 window.airelMarkdownEditor = createAirelMarkdownEditor;
 window.airelCommandPalette = createAirelCommandPalette;
+window.airelIdleGuard = createAirelIdleGuard;
 
 function registerAlpineComponents() {
     if (!window.Alpine) {
@@ -656,6 +801,7 @@ function registerAlpineComponents() {
     window.Alpine.data('airelKnowledgeGraph', createAirelKnowledgeGraph);
     window.Alpine.data('airelMarkdownEditor', createAirelMarkdownEditor);
     window.Alpine.data('airelCommandPalette', createAirelCommandPalette);
+    window.Alpine.data('airelIdleGuard', createAirelIdleGuard);
 }
 
 registerAlpineComponents();

@@ -13,16 +13,20 @@ Route::get('/', function () {
         : redirect()->route('login');
 })->name('home');
 
-Route::get('/s/{token}', SharedPageView::class)->name('pages.shared');
-Route::post('/locale', [AuthController::class, 'switchLocale'])->name('locale.switch');
+Route::get('/s/{token}', SharedPageView::class)
+    ->middleware('throttle:60,1')
+    ->name('pages.shared');
+Route::post('/locale', [AuthController::class, 'switchLocale'])
+    ->middleware('throttle:30,1')
+    ->name('locale.switch');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
-    Route::post('/login/demo', [AuthController::class, 'demoLogin'])->name('login.demo');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
+    Route::post('/login/demo', [AuthController::class, 'demoLogin'])->middleware('throttle:15,1')->name('login.demo');
 
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.store');
 });
 
 Route::middleware('auth')->group(function (): void {

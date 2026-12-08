@@ -319,22 +319,7 @@ MD,
         ]);
         $orphanNote->tags()->attach([$tags['ai']->id, $tags['database']->id]);
 
-        // Sync bidirectional wiki-links for every seeded page now that all pages exist.
-        $wikiLinkSync = app(WikiLinkSyncService::class);
-
-        $pages = [
-            $architecture,
-            $groqPipeline,
-            $autoLinker,
-            $mysqlIndexing,
-            $graphEngine,
-            $syncPatterns,
-            $capstonePrep,
-            $orphanNote,
-        ];
-
-        foreach ($pages as $page) {
-            $wikiLinkSync->syncLinksForPage($page);
-        }
+        // Sync bidirectional wiki-links for every seeded page in one preloaded pass.
+        app(WikiLinkSyncService::class)->syncLinksForWorkspace($workspace);
     }
 }

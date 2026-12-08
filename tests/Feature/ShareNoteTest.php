@@ -43,11 +43,9 @@ it('lets the owner enable sharing, switch permissions, regenerate tokens, and re
     expect($page->share_permission)->toBe(SharePermission::Edit)
         ->and($secondToken)->not->toBe($firstToken);
 
-    // Old token must 404, new token must load.
     $this->get(route('pages.shared', $firstToken))->assertNotFound();
     $this->get(route('pages.shared', $secondToken))->assertOk()->assertSee('Public Roadmap');
 
-    // Disabling sharing revokes access immediately.
     Livewire::actingAs($user)
         ->test(WorkspaceShell::class, ['workspace' => $workspace])
         ->call('selectPage', $page->id)
@@ -59,6 +57,7 @@ it('lets the owner enable sharing, switch permissions, regenerate tokens, and re
 
 it('serves view-only shared notes safely without leaking private links or allowing edits', function (): void {
     $workspace = Workspace::factory()->create();
+    $viewer = User::factory()->create();
 
     $publicTarget = Page::factory()->for($workspace)->create([
         'title' => 'Open Guide',
@@ -87,16 +86,18 @@ it('serves view-only shared notes safely without leaking private links or allowi
         ->assertSee(route('pages.shared', $publicTarget->share_token), false)
         ->assertDontSee('secret-salaries');
 
-    // View-only guests must receive 403 on any edit mutation.
-    Livewire::test(SharedPageView::class, ['token' => $shared->share_token])
+    // Even an authenticated user must receive 403 on a View-Only shared link.
+    Livewire::actingAs($viewer)
+        ->test(SharedPageView::class, ['token' => $shared->share_token])
         ->set('pageContent', 'Unauthorized overwrite')
         ->assertForbidden();
 
     expect($shared->fresh()->content)->not->toContain('Unauthorized overwrite');
 });
 
-it('allows unauthenticated collaborators to edit Can Edit shared notes and syncs wiki-links', function (): void {
+it('requires sign-in before collaborative editing on Can Edit shared links and tracks last_edited_by', function (): void {
     $workspace = Workspace::factory()->create();
+    $collaborator = User::factory()->create(['name' => 'Maya Collaborator']);
 
     $target = Page::factory()->for($workspace)->create([
         'title' => 'Design Tokens',
@@ -110,11 +111,18 @@ it('allows unauthenticated collaborators to edit Can Edit shared notes and syncs
         'share_permission' => SharePermission::Edit,
     ]);
 
+    // Unauthenticated visitor sees Sign in to Edit prompt and gets 403 on edit attempts.
     $this->get(route('pages.shared', $editable->share_token))
         ->assertOk()
-        ->assertSee('Can Edit');
+        ->assertSee('Sign in to Edit');
 
     Livewire::test(SharedPageView::class, ['token' => $editable->share_token])
+        ->set('pageContent', 'Anonymous edit attempt')
+        ->assertForbidden();
+
+    // Authenticated collaborator can edit live and attribution is recorded.
+    Livewire::actingAs($collaborator)
+        ->test(SharedPageView::class, ['token' => $editable->share_token])
         ->call('toggleTaskCheckbox', 0)
         ->set('pageTitle', 'Collaborative Spec')
         ->set('pageContent', "- [x] Review typography\n\nLinked to [[Design Tokens]].");
@@ -122,12 +130,14 @@ it('allows unauthenticated collaborators to edit Can Edit shared notes and syncs
     $editable->refresh();
 
     expect($editable->title)->toBe('Collaborative Spec')
+        ->and($editable->last_edited_by)->toBe($collaborator->id)
         ->and($editable->content)->toContain('- [x] Review typography')
         ->and($editable->outgoingLinks()->where('target_page_id', $target->id)->exists())->toBeTrue();
 
-    // If owner revokes while collaborator is connected, poll marks it revoked.
+    // Revoking sharing returns 404.
     $editable->update(['share_token' => null, 'share_permission' => null]);
 
-    Livewire::test(SharedPageView::class, ['token' => 'collab-token-12345678901234567890'])
+    Livewire::actingAs($collaborator)
+        ->test(SharedPageView::class, ['token' => 'collab-token-12345678901234567890'])
         ->assertNotFound();
 });

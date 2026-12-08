@@ -1,8 +1,16 @@
+@php
+    $page = $this->page;
+    $isEditableShare = $page instanceof \App\Models\Page && $page->isEditableShare();
+    $canEdit = $page instanceof \App\Models\Page && $page->canBeEditedBy(auth()->user());
+    $needsSignInToEdit = $isEditableShare && ! auth()->check();
+    $sharedPath = '/s/'.$token;
+@endphp
+
 <div
-    wire:poll.4s="syncExternalChanges"
+    @if ($canEdit) wire:poll.6s="syncExternalChanges" @endif
     class="min-h-screen bg-[#FFFFFF] text-[#111111]"
 >
-    @if ($isRevoked || ! $this->page)
+    @if ($isRevoked || ! $page)
         <main class="flex min-h-screen items-center justify-center bg-[#FBFBFA] px-4 py-12">
             <div class="w-full max-w-[400px] rounded-xl border border-[#EBEBEA] bg-[#FFFFFF] p-8 text-center">
                 <span class="mx-auto mb-4 flex h-9 w-9 items-center justify-center rounded-md bg-[#111111] font-mono text-sm font-semibold text-[#FFFFFF]" aria-hidden="true">A</span>
@@ -19,11 +27,6 @@
             </div>
         </main>
     @else
-        @php
-            $page = $this->page;
-            $canEdit = $page->canBeEditedByGuest();
-        @endphp
-
         {{-- Top Bar --}}
         <header class="sticky top-0 z-20 border-b border-[#EBEBEA] bg-[#FBFBFA]/95 backdrop-blur-xs">
             <div class="mx-auto flex h-12 max-w-[1040px] items-center justify-between gap-3 px-4 sm:px-6">
@@ -33,7 +36,7 @@
                         <span class="text-sm font-semibold tracking-tight text-[#111111]">Airel</span>
                     </a>
                     <span class="text-xs text-[#D4D4D8]" aria-hidden="true">/</span>
-                    <span class="truncate text-xs text-[#71717A]">{{ $page->workspace?->name ?? 'Shared Note' }}</span>
+                    <span class="truncate text-xs text-[#71717A]">{{ $page->workspace?->name ?? __('Shared') }}</span>
                 </div>
 
                 <div class="flex shrink-0 items-center gap-2">
@@ -46,7 +49,7 @@
                         </span>
                         <span class="inline-flex items-center gap-1.5 rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
-                            {{ __('Can Edit') }}
+                            {{ __('Collaborating') }}
                         </span>
                         <div class="flex items-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] p-0.5" role="group" aria-label="Editor layout">
                             @foreach (['write' => __('Write'), 'split' => __('Split'), 'preview' => __('Preview')] as $tabKey => $tabLabel)
@@ -57,6 +60,13 @@
                                 >{{ $tabLabel }}</button>
                             @endforeach
                         </div>
+                    @elseif ($needsSignInToEdit)
+                        <a
+                            href="{{ route('login', ['next' => $sharedPath]) }}"
+                            class="inline-flex items-center rounded-md bg-[#111111] px-2.5 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
+                        >
+                            {{ __('Sign in to Edit') }}
+                        </a>
                     @else
                         <span class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-medium text-[#52525B]">
                             {{ __('View Only') }}
@@ -70,9 +80,9 @@
                         >
                             {{ __('Workspace') }}
                         </a>
-                    @else
+                    @elseif (! $needsSignInToEdit)
                         <a
-                            href="{{ route('login') }}"
+                            href="{{ route('login', ['next' => $sharedPath]) }}"
                             class="hidden rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5] sm:inline-flex"
                         >
                             {{ __('Sign in') }}
@@ -83,7 +93,33 @@
         </header>
 
         {{-- Document Surface --}}
-        <main class="mx-auto px-4 py-10 sm:px-6 {{ $canEdit ? 'max-w-[1040px]' : 'max-w-[760px]' }}">
+        <main class="mx-auto px-4 py-8 sm:px-6 {{ $canEdit ? 'max-w-[1040px]' : 'max-w-[760px]' }}">
+            {{-- Sign-in Prompt Banner for Collaborative Editable Links --}}
+            @if ($needsSignInToEdit)
+                <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] px-4 py-3">
+                    <div>
+                        <p class="text-xs font-semibold text-[#111111]">{{ __('Collaborative editing enabled') }}</p>
+                        <p class="mt-0.5 text-xs text-[#52525B]">
+                            {{ __('Sign in or create a free account to edit this note live with attribution.') }}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a
+                            href="{{ route('login', ['next' => $sharedPath]) }}"
+                            class="rounded-md bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#27272A]"
+                        >
+                            {{ __('Sign in to Edit') }}
+                        </a>
+                        <a
+                            href="{{ route('register', ['next' => $sharedPath]) }}"
+                            class="rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111111] transition hover:border-[#111111]"
+                        >
+                            {{ __('Create account') }}
+                        </a>
+                    </div>
+                </div>
+            @endif
+
             <article>
                 {{-- Header & Metadata --}}
                 <div class="flex items-start gap-3">
@@ -94,7 +130,7 @@
                             <input
                                 id="shared-page-title"
                                 type="text"
-                                wire:model.live.debounce.400ms="pageTitle"
+                                wire:model.live.debounce.600ms="pageTitle"
                                 placeholder="Untitled Note"
                                 class="w-full border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight text-[#111111] placeholder:text-[#71717A] focus:outline-none focus-visible:rounded focus-visible:ring-2 focus-visible:ring-[#111111]"
                             >
@@ -108,8 +144,11 @@
                             @foreach ($page->tags as $tag)
                                 <span class="rounded bg-[#F4F4F5] px-2 py-0.5 text-[#52525B]">{{ $tag->name }}</span>
                             @endforeach
+                            @if ($page->lastEditedBy)
+                                <span>{{ __('Edited by :name', ['name' => $page->lastEditedBy->name]) }}</span>
+                            @endif
                             @if ($page->last_edited_at)
-                                <span>Updated {{ $page->last_edited_at->diffForHumans() }}</span>
+                                <span>{{ $page->last_edited_at->diffForHumans() }}</span>
                             @endif
                         </div>
                     </div>
@@ -117,7 +156,7 @@
 
                 <hr class="my-6 border-[#EBEBEA]">
 
-                {{-- Body: Editable Collaborative Mode OR Read-Only Mode --}}
+                {{-- Body: Authenticated Collaborative Mode OR Read-Only Mode --}}
                 @if ($canEdit)
                     <div class="grid gap-6 {{ $editorTab === 'split' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1' }}">
                         @if ($editorTab !== 'preview')
@@ -127,7 +166,7 @@
                                 </label>
                                 <textarea
                                     id="shared-markdown-editor"
-                                    wire:model.live.debounce.400ms="pageContent"
+                                    wire:model.live.debounce.600ms="pageContent"
                                     rows="18"
                                     placeholder="{{ __('This note is empty. Start typing in the editor to add content.') }}"
                                     class="min-h-[440px] w-full resize-y rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-4 font-mono text-[13px] leading-relaxed text-[#111111] placeholder:text-[#71717A] transition focus:border-[#111111] focus:bg-[#FFFFFF]"

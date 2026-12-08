@@ -13,6 +13,7 @@ use App\Services\PageTemplateService;
 use App\Services\VaultChatStore;
 use App\Services\VaultCopilotService;
 use App\Services\WikiLinkSyncService;
+use App\Services\WorkspaceCacheService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
@@ -120,6 +121,16 @@ class WorkspaceShell extends Component
 
     public string $settingsLocale = 'en';
 
+    public string $settingsTheme = 'light';
+
+    public string $settingsAccent = 'mono';
+
+    public string $settingsEditorFont = 'sans';
+
+    public string $settingsPageWidth = 'standard';
+
+    public int $settingsIdleTimeout = 0;
+
     public string $settingsWorkspaceName = '';
 
     public string $settingsProfileName = '';
@@ -176,6 +187,7 @@ class WorkspaceShell extends Component
         $this->settingsLocale = in_array($user->locale, ['en', 'id'], true)
             ? $user->locale
             : app()->getLocale();
+        $this->hydrateUserPreferences($user);
 
         if ($workspace instanceof Workspace && $workspace->exists && $workspace->user_id === $user->id) {
             $this->workspace = $workspace;
@@ -242,10 +254,7 @@ class WorkspaceShell extends Component
     #[Computed]
     public function workspaces(): Collection
     {
-        return Workspace::query()
-            ->forUser((int) Auth::id())
-            ->orderBy('name')
-            ->get(['id', 'name', 'slug']);
+        return app(WorkspaceCacheService::class)->userWorkspaces((int) Auth::id());
     }
 
     #[Computed]
@@ -260,6 +269,7 @@ class WorkspaceShell extends Component
             ->with([
                 'tags:id,name,color',
                 'aiInsight',
+                'lastEditedBy:id,name',
                 'outgoingLinks.targetPage:id,title,slug,icon',
                 'incomingLinks.sourcePage:id,title,slug,icon,category',
             ])
@@ -269,18 +279,35 @@ class WorkspaceShell extends Component
     #[Computed]
     public function rootPages(): Collection
     {
-        $query = Page::query()
-            ->inWorkspace($this->workspace)
-            ->with([
-                'children' => fn ($childQuery) => $childQuery->withCount(['incomingLinks', 'outgoingLinks'])->ordered(),
-            ])
-            ->withCount(['incomingLinks', 'outgoingLinks']);
+        $columns = ['id', 'workspace_id', 'parent_id', 'title', 'slug', 'icon', 'is_pinned', 'position'];
 
         if (trim($this->search) !== '') {
-            return $query->search($this->search)->ordered()->get();
+            $results = Page::query()
+                ->inWorkspace($this->workspace)
+                ->search($this->search)
+                ->withCount(['incomingLinks', 'outgoingLinks'])
+                ->ordered()
+                ->get($columns);
+
+            $results->each(fn (Page $page) => $page->setRelation('children', collect()));
+
+            return $results;
         }
 
-        return $query->root()->ordered()->get();
+        // Load all workspace pages in ONE flat query (without longText content) and wire arbitrary-depth children in memory (zero N+1).
+        $allPages = Page::query()
+            ->inWorkspace($this->workspace)
+            ->withCount(['incomingLinks', 'outgoingLinks'])
+            ->ordered()
+            ->get($columns);
+
+        $byParent = $allPages->groupBy('parent_id');
+
+        foreach ($allPages as $page) {
+            $page->setRelation('children', $byParent->get($page->id, collect())->values());
+        }
+
+        return $byParent->get(null, collect())->values();
     }
 
     /**
@@ -291,19 +318,7 @@ class WorkspaceShell extends Component
     #[Computed]
     public function workspacePageDirectory(): array
     {
-        return Page::query()
-            ->inWorkspace($this->workspace)
-            ->ordered()
-            ->get(['id', 'title', 'slug', 'icon', 'category'])
-            ->map(fn (Page $page): array => [
-                'id' => $page->id,
-                'title' => $page->title,
-                'slug' => $page->slug,
-                'icon' => $page->icon ?: '📄',
-                'category' => $page->category ?: 'General',
-            ])
-            ->values()
-            ->all();
+        return app(WorkspaceCacheService::class)->workspacePageDirectory($this->workspace->id);
     }
 
     /**
@@ -318,10 +333,7 @@ class WorkspaceShell extends Component
     #[Computed]
     public function workspaceTags(): Collection
     {
-        return Tag::query()
-            ->inWorkspace($this->workspace)
-            ->orderBy('name')
-            ->get(['id', 'workspace_id', 'name', 'color']);
+        return app(WorkspaceCacheService::class)->workspaceTags($this->workspace->id);
     }
 
     #[Computed]
@@ -382,14 +394,7 @@ class WorkspaceShell extends Component
     #[Computed]
     public function workspaceStats(): array
     {
-        $graph = $this->graphData;
-        $nodes = collect($graph['nodes']);
-
-        return [
-            'pages' => $nodes->count(),
-            'links' => count($graph['edges']),
-            'orphans' => $nodes->where('is_orphan', true)->count(),
-        ];
+        return app(WorkspaceCacheService::class)->workspaceStats($this->workspace->id);
     }
 
     public function switchWorkspace(int $workspaceId): void
@@ -625,11 +630,8 @@ class WorkspaceShell extends Component
             return;
         }
 
-        // Re-sync links across workspace so imported notes cross-link immediately.
-        Page::query()
-            ->inWorkspace($this->workspace)
-            ->get()
-            ->each(fn (Page $note) => $syncService->syncLinksForPage($note));
+        // Re-sync links across workspace in a single preloaded pass (zero N+1).
+        $syncService->syncLinksForWorkspace($this->workspace);
 
         $this->loadActivePage($imported[0]->fresh());
         $this->viewMode = 'document';
@@ -661,15 +663,16 @@ class WorkspaceShell extends Component
 
         $syncService = app(WikiLinkSyncService::class);
 
-        if ($originPage instanceof Page) {
-            $syncService->syncLinksForPage($originPage->fresh());
-        }
-
-        Page::query()
+        $referencingPages = Page::query()
             ->inWorkspace($this->workspace)
             ->where('content', 'like', '%[['.$cleanTitle.']]%')
-            ->get()
-            ->each(fn (Page $referencing) => $syncService->syncLinksForPage($referencing));
+            ->get(['id', 'workspace_id', 'content']);
+
+        if ($originPage instanceof Page && ! $referencingPages->contains('id', $originPage->id)) {
+            $referencingPages->push($originPage->fresh() ?? $originPage);
+        }
+
+        $syncService->syncLinksForWorkspace($this->workspace, $referencingPages);
 
         $this->flushComputedAndNotifyGraph();
     }
@@ -679,8 +682,9 @@ class WorkspaceShell extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        $this->settingsTab = in_array($tab, ['workspace', 'sharing', 'tags', 'account'], true) ? $tab : 'workspace';
+        $this->settingsTab = in_array($tab, ['workspace', 'appearance', 'sharing', 'tags', 'account'], true) ? $tab : 'workspace';
         $this->settingsLocale = in_array($user->locale, ['en', 'id'], true) ? $user->locale : app()->getLocale();
+        $this->hydrateUserPreferences($user);
         $this->settingsWorkspaceName = $this->workspace->name;
         $this->settingsProfileName = $user->name;
         $this->settingsProfileEmail = $user->email;
@@ -705,12 +709,68 @@ class WorkspaceShell extends Component
 
     public function setSettingsTab(string $tab): void
     {
-        if (in_array($tab, ['workspace', 'sharing', 'tags', 'account'], true)) {
+        if (in_array($tab, ['workspace', 'appearance', 'sharing', 'tags', 'account'], true)) {
             $this->settingsTab = $tab;
             $this->settingsNotice = null;
             $this->confirmingDeleteWorkspace = false;
             $this->resetValidation();
         }
+    }
+
+    public function updateAppearance(string $field, string $value): void
+    {
+        $allowed = [
+            'theme' => ['light', 'dark', 'sepia'],
+            'accent' => ['mono', 'indigo', 'emerald', 'amber', 'rose'],
+            'editor_font' => ['sans', 'serif', 'mono'],
+            'page_width' => ['focused', 'standard', 'wide'],
+        ];
+
+        if (! isset($allowed[$field]) || ! in_array($value, $allowed[$field], true)) {
+            return;
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+        $user->update([$field => $value]);
+
+        match ($field) {
+            'theme' => $this->settingsTheme = $value,
+            'accent' => $this->settingsAccent = $value,
+            'editor_font' => $this->settingsEditorFont = $value,
+            'page_width' => $this->settingsPageWidth = $value,
+        };
+
+        $this->settingsNotice = __('Appearance updated.');
+        $this->settingsNoticeIsError = false;
+        $this->dispatchAppearanceEvent();
+    }
+
+    public function cycleTheme(): void
+    {
+        $order = ['light', 'dark', 'sepia'];
+        $currentIndex = array_search($this->settingsTheme, $order, true);
+        $next = $order[(($currentIndex === false ? 0 : $currentIndex) + 1) % count($order)];
+
+        $this->updateAppearance('theme', $next);
+    }
+
+    public function updateIdleTimeout(int $minutes): void
+    {
+        if (! in_array($minutes, [0, 15, 30, 60], true)) {
+            return;
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+        $user->update(['idle_timeout_minutes' => $minutes]);
+
+        $this->settingsIdleTimeout = $minutes;
+        $this->settingsNotice = $minutes > 0
+            ? __('Auto-logout set to :minutes minutes of inactivity.', ['minutes' => $minutes])
+            : __('Auto-logout disabled.');
+        $this->settingsNoticeIsError = false;
+        $this->dispatch('idle-timeout-updated', minutes: $minutes);
     }
 
     public function updateLocale(string $locale): void
@@ -748,6 +808,7 @@ class WorkspaceShell extends Component
 
         $this->settingsNotice = "Workspace renamed to \"{$newName}\".";
         $this->settingsNoticeIsError = false;
+        app(WorkspaceCacheService::class)->forgetUserWorkspaces((int) Auth::id());
         unset($this->workspaces);
     }
 
@@ -766,6 +827,10 @@ class WorkspaceShell extends Component
 
         $deletedId = $this->workspace->id;
         $this->workspace->delete();
+
+        $cache = app(WorkspaceCacheService::class);
+        $cache->forgetWorkspace($deletedId);
+        $cache->forgetUserWorkspaces($user->id);
 
         $fallback = $user->workspaces()->whereKeyNot($deletedId)->orderBy('id')->firstOrFail();
 
@@ -1078,16 +1143,20 @@ class WorkspaceShell extends Component
         $page->update([
             'title' => $cleanTitle,
             'slug' => $newSlug,
+            'last_edited_by' => Auth::id(),
         ]);
         $this->pageSlug = $newSlug;
 
+        // Only re-sync pages that actually contain wiki-links in one preloaded pass.
         $syncService = app(WikiLinkSyncService::class);
-        Page::query()
+        $linkedNotes = Page::query()
             ->inWorkspace($this->workspace)
-            ->get()
-            ->each(fn (Page $note) => $syncService->syncLinksForPage($note));
+            ->where('content', 'like', '%[[%')
+            ->get(['id', 'workspace_id', 'content']);
 
-        $this->saveIndicator = 'Saved '.now()->format('H:i');
+        $syncService->syncLinksForWorkspace($this->workspace, $linkedNotes);
+
+        $this->saveIndicator = __('Saved').' '.now()->format('H:i');
         $this->flushComputedAndNotifyGraph();
     }
 
@@ -1099,11 +1168,15 @@ class WorkspaceShell extends Component
             return;
         }
 
-        $page->update(['content' => $value]);
+        $page->update([
+            'content' => $value,
+            'last_edited_by' => Auth::id(),
+        ]);
         app(WikiLinkSyncService::class)->syncLinksForPage($page);
+        app(WorkspaceCacheService::class)->forgetStats($this->workspace->id);
 
-        $this->saveIndicator = 'Saved '.now()->format('H:i');
-        $this->flushComputedAndNotifyGraph();
+        $this->saveIndicator = __('Saved').' '.now()->format('H:i');
+        unset($this->activePage, $this->renderedPreviewHtml, $this->workspaceStats, $this->graphData);
     }
 
     public function toggleTaskCheckbox(int $taskIndex): void
@@ -1121,10 +1194,13 @@ class WorkspaceShell extends Component
             return;
         }
 
-        $page->update(['content' => $updated]);
+        $page->update([
+            'content' => $updated,
+            'last_edited_by' => Auth::id(),
+        ]);
         $this->pageContent = $updated;
-        $this->saveIndicator = 'Saved '.now()->format('H:i');
-        $this->flushComputedAndNotifyGraph();
+        $this->saveIndicator = __('Saved').' '.now()->format('H:i');
+        unset($this->activePage, $this->renderedPreviewHtml);
     }
 
     public function updatedPageIcon(string $value): void
@@ -1560,6 +1636,26 @@ class WorkspaceShell extends Component
         }
     }
 
+    private function hydrateUserPreferences(User $user): void
+    {
+        $this->settingsTheme = in_array($user->theme, ['light', 'dark', 'sepia'], true) ? $user->theme : 'light';
+        $this->settingsAccent = in_array($user->accent, ['mono', 'indigo', 'emerald', 'amber', 'rose'], true) ? $user->accent : 'mono';
+        $this->settingsEditorFont = in_array($user->editor_font, ['sans', 'serif', 'mono'], true) ? $user->editor_font : 'sans';
+        $this->settingsPageWidth = in_array($user->page_width, ['focused', 'standard', 'wide'], true) ? $user->page_width : 'standard';
+        $this->settingsIdleTimeout = in_array((int) $user->idle_timeout_minutes, [0, 15, 30, 60], true) ? (int) $user->idle_timeout_minutes : 0;
+    }
+
+    private function dispatchAppearanceEvent(): void
+    {
+        $this->dispatch(
+            'appearance-updated',
+            theme: $this->settingsTheme,
+            accent: $this->settingsAccent,
+            editorFont: $this->settingsEditorFont,
+            pageWidth: $this->settingsPageWidth,
+        );
+    }
+
     private function loadPersistedChat(): void
     {
         /** @var User|null $user */
@@ -1607,6 +1703,13 @@ class WorkspaceShell extends Component
 
     private function flushComputedAndNotifyGraph(): void
     {
+        $cache = app(WorkspaceCacheService::class);
+        $cache->forgetWorkspace($this->workspace->id);
+
+        if (Auth::check()) {
+            $cache->forgetUserWorkspaces((int) Auth::id());
+        }
+
         unset(
             $this->activePage,
             $this->rootPages,

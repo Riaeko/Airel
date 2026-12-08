@@ -20,7 +20,7 @@
         $attachedTagIds = $page->tags->pluck('id')->all();
     @endphp
 
-    <article wire:key="active-page-{{ $page->id }}" class="mx-auto max-w-[980px] px-6 py-8 lg:px-10">
+    <article wire:key="active-page-{{ $page->id }}" class="airel-doc-container mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
         {{-- Page Icon + Editable Large Title --}}
         <div class="flex flex-wrap items-start gap-3">
             <div class="relative pt-1">
@@ -62,8 +62,13 @@
                 </button>
                 <button
                     type="button"
+                    x-data="{ pinned: @js((bool) $page->is_pinned) }"
+                    @click="pinned = !pinned"
                     wire:click="togglePin({{ $page->id }})"
-                    class="rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    :aria-pressed="pinned ? 'true' : 'false'"
+                    :class="pinned ? 'border-[#111111] bg-[#F4F4F5] text-[#111111]' : 'border-[#EBEBEA] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]'"
+                    class="rounded-md border px-2.5 py-1.5 text-xs font-medium transition"
+                    x-text="pinned ? @js(__('Pinned')) : @js(__('Pin'))"
                 >
                     {{ $page->is_pinned ? __('Pinned') : __('Pin') }}
                 </button>
@@ -147,6 +152,9 @@
                     <dt class="w-24 shrink-0 text-[#71717A]">{{ __('Updated') }}</dt>
                     <dd class="font-mono text-[11px] text-[#52525B]">
                         {{ $page->last_edited_at ? $page->last_edited_at->diffForHumans() : __('Just now') }}
+                        @if ($page->lastEditedBy)
+                            <span>· {{ $page->lastEditedBy->name }}</span>
+                        @endif
                     </dd>
                 </div>
 
@@ -157,11 +165,15 @@
                             @php $isAttached = in_array($tag->id, $attachedTagIds, true); @endphp
                             <button
                                 type="button"
+                                wire:key="page-tag-pill-{{ $page->id }}-{{ $tag->id }}"
+                                x-data="{ active: @js($isAttached) }"
+                                @click="active = !active"
                                 wire:click="togglePageTag({{ $tag->id }})"
-                                aria-pressed="{{ $isAttached ? 'true' : 'false' }}"
-                                class="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium transition {{ $isAttached ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] hover:border-[#D4D4D8] hover:text-[#111111]' }}"
+                                :aria-pressed="active ? 'true' : 'false'"
+                                :class="active ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] hover:border-[#D4D4D8] hover:text-[#111111]'"
+                                class="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium transition"
                             >
-                                <span class="h-1.5 w-1.5 rounded-full" style="background-color: {{ $isAttached ? '#FFFFFF' : $tag->color }}" aria-hidden="true"></span>
+                                <span class="h-1.5 w-1.5 rounded-full" :style="active ? 'background-color: #FFFFFF' : 'background-color: {{ $tag->color }}'" aria-hidden="true"></span>
                                 <span>{{ $tag->name }}</span>
                             </button>
                         @endforeach
@@ -231,7 +243,7 @@
                         <textarea
                             id="markdown-editor"
                             x-ref="editor"
-                            wire:model.live.debounce.400ms="pageContent"
+                            wire:model.live.debounce.600ms="pageContent"
                             @input="checkAutocomplete()"
                             @keyup="checkAutocomplete()"
                             @click="checkAutocomplete()"

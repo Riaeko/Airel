@@ -16,7 +16,8 @@ class VaultExportController extends Controller
         abort_unless($workspace->user_id === Auth::id() && $page->workspace_id === $workspace->id, 403);
 
         $markdown = $portability->exportPageMarkdown($page);
-        $filename = ($page->slug ?: 'note').'.md';
+        $safeSlug = preg_replace('/[^A-Za-z0-9._-]/', '-', (string) ($page->slug ?: 'note')) ?: 'note';
+        $filename = $safeSlug.'.md';
 
         return response($markdown, 200, [
             'Content-Type' => 'text/markdown; charset=UTF-8',
@@ -29,7 +30,8 @@ class VaultExportController extends Controller
         abort_unless($workspace->user_id === Auth::id(), 403);
 
         $zipPath = $portability->createWorkspaceZip($workspace);
-        $filename = ($workspace->slug ?: 'airel-vault').'-markdown-export.zip';
+        $safeSlug = preg_replace('/[^A-Za-z0-9._-]/', '-', (string) ($workspace->slug ?: 'airel-vault')) ?: 'airel-vault';
+        $filename = $safeSlug.'-markdown-export.zip';
 
         return response()
             ->download($zipPath, $filename, ['Content-Type' => 'application/zip'])

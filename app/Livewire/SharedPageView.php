@@ -5,14 +5,18 @@ namespace App\Livewire;
 use App\Enums\PageStatus;
 use App\Models\Page;
 use App\Services\WikiLinkSyncService;
+use App\Services\WorkspaceCacheService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('layouts.app')]
 class SharedPageView extends Component
 {
+    #[Locked]
     public string $token = '';
 
     public string $pageTitle = '';
@@ -34,7 +38,7 @@ class SharedPageView extends Component
         $page = Page::query()
             ->shared()
             ->where('share_token', $token)
-            ->with(['workspace:id,name', 'tags:id,name,color'])
+            ->with(['workspace:id,name', 'tags:id,name,color', 'lastEditedBy:id,name'])
             ->firstOrFail();
 
         $this->hydrateFromPage($page);
@@ -46,7 +50,7 @@ class SharedPageView extends Component
         return Page::query()
             ->shared()
             ->where('share_token', $this->token)
-            ->with(['workspace:id,name', 'tags:id,name,color'])
+            ->with(['workspace:id,name', 'tags:id,name,color', 'lastEditedBy:id,name'])
             ->first();
     }
 
@@ -61,7 +65,7 @@ class SharedPageView extends Component
 
         return app(WikiLinkSyncService::class)->renderSharedHtml(
             $page,
-            interactiveChecklists: $page->canBeEditedByGuest(),
+            interactiveChecklists: $page->canBeEditedBy(Auth::user()),
         );
     }
 
@@ -80,17 +84,21 @@ class SharedPageView extends Component
         $page->update([
             'title' => $cleanTitle,
             'slug' => Page::generateUniqueSlug($page->workspace_id, $cleanTitle, $page->id),
+            'last_edited_by' => Auth::id(),
         ]);
 
         $syncService = app(WikiLinkSyncService::class);
-        Page::query()
+        $referencingPages = Page::query()
             ->where('workspace_id', $page->workspace_id)
-            ->get()
-            ->each(fn (Page $note) => $syncService->syncLinksForPage($note));
+            ->where('content', 'like', '%[[%')
+            ->get(['id', 'workspace_id', 'content']);
+
+        $syncService->syncLinksForWorkspace($page->workspace_id, $referencingPages);
+        app(WorkspaceCacheService::class)->forgetWorkspace($page->workspace_id);
 
         $page->refresh();
         $this->lastSyncedAt = $page->last_edited_at?->toIso8601String();
-        $this->saveIndicator = 'Saved '.now()->format('H:i');
+        $this->saveIndicator = __('Saved').' '.now()->format('H:i');
         unset($this->page, $this->renderedHtml);
     }
 
@@ -98,12 +106,16 @@ class SharedPageView extends Component
     {
         $page = $this->requireEditablePage();
 
-        $page->update(['content' => $value]);
+        $page->update([
+            'content' => $value,
+            'last_edited_by' => Auth::id(),
+        ]);
         app(WikiLinkSyncService::class)->syncLinksForPage($page);
+        app(WorkspaceCacheService::class)->forgetStats($page->workspace_id);
 
         $page->refresh();
         $this->lastSyncedAt = $page->last_edited_at?->toIso8601String();
-        $this->saveIndicator = 'Saved '.now()->format('H:i');
+        $this->saveIndicator = __('Saved').' '.now()->format('H:i');
         unset($this->page, $this->renderedHtml);
     }
 
@@ -120,12 +132,15 @@ class SharedPageView extends Component
             return;
         }
 
-        $page->update(['content' => $updated]);
+        $page->update([
+            'content' => $updated,
+            'last_edited_by' => Auth::id(),
+        ]);
         $page->refresh();
 
         $this->pageContent = $updated;
         $this->lastSyncedAt = $page->last_edited_at?->toIso8601String();
-        $this->saveIndicator = 'Saved '.now()->format('H:i');
+        $this->saveIndicator = __('Saved').' '.now()->format('H:i');
         unset($this->page, $this->renderedHtml);
     }
 
@@ -145,7 +160,7 @@ class SharedPageView extends Component
 
         if ($serverTimestamp !== $this->lastSyncedAt) {
             $this->hydrateFromPage($page);
-            $this->saveIndicator = 'Synced '.now()->format('H:i');
+            $this->saveIndicator = __('Saved').' '.now()->format('H:i');
         }
     }
 
@@ -173,7 +188,7 @@ class SharedPageView extends Component
             abort(404);
         }
 
-        abort_unless($page->canBeEditedByGuest(), 403, 'This shared note is view only.');
+        abort_unless($page->canBeEditedBy(Auth::user()), 403, 'Sign in to edit this collaborative note.');
 
         return $page;
     }
