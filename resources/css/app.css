@@ -173,32 +173,9 @@ html[data-page-width='wide'] {
         color: var(--airel-ink);
     }
 
-    ::selection,
-    input::selection,
-    textarea::selection {
-        background-color: var(--airel-selection-bg);
-        color: var(--airel-selection-fg);
-    }
-
-    input,
-    textarea,
-    [contenteditable='true'] {
-        caret-color: var(--airel-caret);
-    }
-
     select option {
         background-color: var(--airel-bg);
         color: var(--airel-ink);
-    }
-
-    /* High-visibility white-outlined I-beam cursor in Dark Mode (fixes dark OS text cursor on dark surfaces) */
-    html[data-theme='dark'] textarea,
-    html[data-theme='dark'] input[type='text'],
-    html[data-theme='dark'] input[type='search'],
-    html[data-theme='dark'] input[type='email'],
-    html[data-theme='dark'] input[type='password'],
-    html[data-theme='dark'] .airel-prose {
-        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M8 4h8M8 20h8M12 4v16' stroke='%230C0C0E' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M8 4h8M8 20h8M12 4v16' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, text;
     }
 
     a[href],
@@ -228,6 +205,84 @@ html[data-page-width='wide'] {
     [x-cloak] {
         display: none !important;
     }
+}
+
+/* Unlayered high-contrast selection, caret, and Dark Mode I-beam cursor (always overrides utilities and avoids ::selection CSS variable inheritance gaps) */
+::selection,
+*::selection,
+input::selection,
+textarea::selection {
+    background-color: #111111;
+    color: #FFFFFF;
+}
+
+html[data-theme='sepia'] ::selection,
+html[data-theme='sepia'] *::selection,
+html[data-theme='sepia'] input::selection,
+html[data-theme='sepia'] textarea::selection {
+    background-color: #FDE68A;
+    color: #1C1917;
+}
+
+html[data-theme='dark'] ::selection,
+html[data-theme='dark'] *::selection,
+html[data-theme='dark'] input::selection,
+html[data-theme='dark'] textarea::selection {
+    background-color: #E4E4E7;
+    color: #0C0C0E;
+}
+
+html[data-theme='dark'][data-accent='indigo'] ::selection,
+html[data-theme='dark'][data-accent='indigo'] *::selection,
+html[data-theme='dark'][data-accent='indigo'] input::selection,
+html[data-theme='dark'][data-accent='indigo'] textarea::selection {
+    background-color: #6366F1;
+    color: #FFFFFF;
+}
+
+html[data-theme='dark'][data-accent='emerald'] ::selection,
+html[data-theme='dark'][data-accent='emerald'] *::selection,
+html[data-theme='dark'][data-accent='emerald'] input::selection,
+html[data-theme='dark'][data-accent='emerald'] textarea::selection {
+    background-color: #10B981;
+    color: #052E16;
+}
+
+html[data-theme='dark'][data-accent='amber'] ::selection,
+html[data-theme='dark'][data-accent='amber'] *::selection,
+html[data-theme='dark'][data-accent='amber'] input::selection,
+html[data-theme='dark'][data-accent='amber'] textarea::selection {
+    background-color: #F59E0B;
+    color: #111111;
+}
+
+html[data-theme='dark'][data-accent='rose'] ::selection,
+html[data-theme='dark'][data-accent='rose'] *::selection,
+html[data-theme='dark'][data-accent='rose'] input::selection,
+html[data-theme='dark'][data-accent='rose'] textarea::selection {
+    background-color: #F43F5E;
+    color: #FFFFFF;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+    caret-color: var(--airel-caret);
+}
+
+html[data-theme='dark'] input,
+html[data-theme='dark'] textarea,
+html[data-theme='dark'] [contenteditable='true'] {
+    caret-color: #FFFFFF;
+}
+
+html[data-theme='dark'] textarea,
+html[data-theme='dark'] input[type='text'],
+html[data-theme='dark'] input[type='search'],
+html[data-theme='dark'] input[type='email'],
+html[data-theme='dark'] input[type='password'],
+html[data-theme='dark'] .airel-prose {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M8 4h8M8 20h8M12 4v16' stroke='%230C0C0E' stroke-width='3.8' stroke-linecap='round'/%3E%3Cpath d='M8 4h8M8 20h8M12 4v16' stroke='%23FFFFFF' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, text;
 }
 
 /* Semantic Theme Overrides so every view stays 100% WCAG AA in Light, Dark, and Warm Sepia */

@@ -47,7 +47,7 @@
     @livewireStyles
 </head>
 <body
-    class="bg-[#FFFFFF] text-[#111111] antialiased selection:bg-[#111111] selection:text-[#FFFFFF]"
+    class="bg-[#FFFFFF] text-[#111111] antialiased"
     data-idle-timeout="{{ $idleTimeoutMinutes }}"
 >
     {{ $slot }}
