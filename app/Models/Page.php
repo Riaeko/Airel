@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -36,7 +37,7 @@ use Illuminate\Support\Str;
 class Page extends Model
 {
     /** @use HasFactory<PageFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected static function booted(): void
     {
@@ -55,6 +56,25 @@ class Page extends Model
                 $page->last_edited_at = now();
             }
         });
+
+        static::deleting(function (Page $page): void {
+            // Keep nested children accessible as top-level notes and revoke public share links on soft delete.
+            static::query()
+                ->where('parent_id', $page->id)
+                ->update(['parent_id' => null]);
+
+            PageLink::query()
+                ->where('source_page_id', $page->id)
+                ->orWhere('target_page_id', $page->id)
+                ->delete();
+
+            if (! $page->isForceDeleting() && ($page->share_token !== null || $page->share_permission !== null)) {
+                $page->forceFill([
+                    'share_token' => null,
+                    'share_permission' => null,
+                ])->saveQuietly();
+            }
+        });
     }
 
     public static function generateUniqueSlug(int $workspaceId, string $title, ?int $ignoreId = null): string
@@ -64,7 +84,7 @@ class Page extends Model
         $suffix = 2;
 
         while (
-            static::query()
+            static::withTrashed()
                 ->where('workspace_id', $workspaceId)
                 ->where('slug', $slug)
                 ->when($ignoreId !== null, fn (Builder $q) => $q->whereKeyNot($ignoreId))

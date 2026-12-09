@@ -404,6 +404,15 @@ class WorkspaceShell extends Component
     }
 
     #[Computed]
+    public function trashedPages(): Collection
+    {
+        return Page::onlyTrashed()
+            ->inWorkspace($this->workspace)
+            ->orderByDesc('deleted_at')
+            ->get(['id', 'workspace_id', 'title', 'icon', 'deleted_at']);
+    }
+
+    #[Computed]
     public function filteredPages(): Collection
     {
         return Page::query()
@@ -804,7 +813,7 @@ class WorkspaceShell extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        $this->settingsTab = in_array($tab, ['workspace', 'appearance', 'sharing', 'tags', 'account'], true) ? $tab : 'workspace';
+        $this->settingsTab = in_array($tab, ['workspace', 'appearance', 'sharing', 'tags', 'trash', 'account'], true) ? $tab : 'workspace';
         $this->settingsLocale = in_array($user->locale, ['en', 'id'], true) ? $user->locale : app()->getLocale();
         $this->hydrateUserPreferences($user);
         $this->settingsWorkspaceName = $this->workspace->name;
@@ -832,7 +841,7 @@ class WorkspaceShell extends Component
 
     public function setSettingsTab(string $tab): void
     {
-        if (in_array($tab, ['workspace', 'appearance', 'sharing', 'tags', 'account'], true)) {
+        if (in_array($tab, ['workspace', 'appearance', 'sharing', 'tags', 'trash', 'account'], true)) {
             $this->settingsTab = $tab;
             $this->settingsNotice = null;
             $this->confirmingDeleteWorkspace = false;
@@ -1415,7 +1424,63 @@ class WorkspaceShell extends Component
         $this->aiNotice = null;
         $this->structuredDraft = null;
         $this->flashcards = [];
+        unset($this->trashedPages);
         $this->flushComputedAndNotifyGraph();
+    }
+
+    public function restoreTrashedPage(int $pageId): void
+    {
+        $page = Page::onlyTrashed()
+            ->inWorkspace($this->workspace)
+            ->find($pageId);
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $page->restore();
+        app(WikiLinkSyncService::class)->syncLinksForWorkspace($this->workspace);
+
+        if ($this->activePageId === null) {
+            $this->loadActivePage($page->fresh());
+        }
+
+        $this->settingsNotice = 'Page restored from Trash.';
+        $this->settingsNoticeIsError = false;
+        unset($this->trashedPages);
+        $this->flushComputedAndNotifyGraph();
+    }
+
+    public function forceDeleteTrashedPage(int $pageId): void
+    {
+        $page = Page::onlyTrashed()
+            ->inWorkspace($this->workspace)
+            ->find($pageId);
+
+        if (! $page instanceof Page) {
+            return;
+        }
+
+        $page->forceDelete();
+
+        $this->settingsNotice = 'Page permanently deleted.';
+        $this->settingsNoticeIsError = false;
+        unset($this->trashedPages);
+    }
+
+    public function emptyTrash(): void
+    {
+        $trashed = Page::onlyTrashed()
+            ->inWorkspace($this->workspace)
+            ->get(['id']);
+
+        foreach ($trashed as $page) {
+            $page->forceDelete();
+        }
+
+        $this->settingsNotice = 'Trash emptied.';
+        $this->settingsNoticeIsError = false;
+        unset($this->trashedPages);
     }
 
     public function updatedPageTitle(string $value): void
@@ -1791,6 +1856,10 @@ class WorkspaceShell extends Component
             return;
         }
 
+        if (! $this->consumeAiRateLimit()) {
+            return;
+        }
+
         $result = app(VaultCopilotService::class)->synthesizePage($page);
 
         $this->suggestedLinks = $result['insight']->suggested_links ?? [];
@@ -1808,6 +1877,10 @@ class WorkspaceShell extends Component
             $this->aiNotice = 'Select a page first to scan for missing links.';
             $this->aiNoticeIsWarning = true;
 
+            return;
+        }
+
+        if (! $this->consumeAiRateLimit()) {
             return;
         }
 
@@ -1831,6 +1904,10 @@ class WorkspaceShell extends Component
             $this->aiNotice = 'Select a note first to structure its content.';
             $this->aiNoticeIsWarning = true;
 
+            return;
+        }
+
+        if (! $this->consumeAiRateLimit()) {
             return;
         }
 
@@ -1881,6 +1958,10 @@ class WorkspaceShell extends Component
             return;
         }
 
+        if (! $this->consumeAiRateLimit()) {
+            return;
+        }
+
         $result = app(VaultCopilotService::class)->generateFlashcards($page);
 
         $this->flashcards = $result['cards'];
@@ -1922,6 +2003,10 @@ class WorkspaceShell extends Component
 
     public function runBatchOrphanRescue(): void
     {
+        if (! $this->consumeAiRateLimit()) {
+            return;
+        }
+
         $result = app(VaultCopilotService::class)->rescueOrphans($this->workspace);
 
         $this->orphanRescueProposals = $result['proposals'];
@@ -2029,6 +2114,10 @@ class WorkspaceShell extends Component
             return;
         }
 
+        if (! $this->consumeAiRateLimit()) {
+            return;
+        }
+
         /** @var User $user */
         $user = Auth::user();
         $chatStore = app(VaultChatStore::class);
@@ -2128,6 +2217,29 @@ class WorkspaceShell extends Component
             $user,
             app(VaultCopilotService::class),
         );
+    }
+
+    private function consumeAiRateLimit(): bool
+    {
+        $limit = max(1, (int) config('app.ai_rate_limit_per_hour', 30));
+        $key = 'ai-copilot:'.(int) Auth::id();
+
+        if (RateLimiter::tooManyAttempts($key, $limit)) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($key) / 60));
+            $message = __('AI usage limit reached (:limit/hour). Try again in about :minutes min.', [
+                'limit' => $limit,
+                'minutes' => $minutes,
+            ]);
+            $this->aiNotice = $message;
+            $this->aiNoticeIsWarning = true;
+            $this->graphNotice = $message;
+
+            return false;
+        }
+
+        RateLimiter::hit($key, 3600);
+
+        return true;
     }
 
     private function loadActivePage(Page $page): void

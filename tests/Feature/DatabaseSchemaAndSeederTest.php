@@ -53,8 +53,8 @@ it('supports full relational graph, casts, scopes, and foreign key cascades', fu
         ->and(Page::inWorkspace($workspace)->inCategory('Engineering')->count())->toBe(2)
         ->and(Page::inWorkspace($workspace)->root()->count())->toBe(1);
 
-    // Deleting parent must nullOnDelete child.parent_id and cascadeDelete ai_insight.
-    $parent->delete();
+    // Permanently deleting parent must nullOnDelete child.parent_id and cascadeDelete ai_insight.
+    $parent->forceDelete();
 
     expect($child->fresh()->parent_id)->toBeNull()
         ->and(AiInsight::query()->whereKey($insight->id)->exists())->toBeFalse();

@@ -37,7 +37,7 @@
                 'opacity-45': draggingId === {{ $node->id }},
             }"
         @endif
-        class="group flex items-center justify-between gap-1 rounded-md border border-transparent py-1 pr-1 transition {{ $isSelected ? 'bg-[#EBEBEA] text-[#111111]' : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]' }}"
+        class="group flex min-h-[42px] items-center justify-between gap-1 rounded-lg border border-transparent py-1 pr-1 transition lg:min-h-[30px] {{ $isSelected ? 'bg-[#EBEBEA] text-[#111111]' : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]' }}"
     >
         @if ($canReorder)
             <span
@@ -69,7 +69,7 @@
                     wire:click="movePageOrder({{ $node->id }}, 'up')"
                     aria-label="{{ __('Move up') }} {{ $node->title }}"
                     title="{{ __('Move up') }}"
-                    class="flex h-5 w-5 items-center justify-center rounded text-[10px] text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]"
+                    class="flex h-8 w-8 items-center justify-center rounded-md text-xs text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111] lg:h-5 lg:w-5 lg:text-[10px]"
                 >
                     <span aria-hidden="true">↑</span>
                 </button>
@@ -80,7 +80,7 @@
                     wire:click="movePageOrder({{ $node->id }}, 'down')"
                     aria-label="{{ __('Move down') }} {{ $node->title }}"
                     title="{{ __('Move down') }}"
-                    class="flex h-5 w-5 items-center justify-center rounded text-[10px] text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]"
+                    class="flex h-8 w-8 items-center justify-center rounded-md text-xs text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111] lg:h-5 lg:w-5 lg:text-[10px]"
                 >
                     <span aria-hidden="true">↓</span>
                 </button>
@@ -90,7 +90,7 @@
                 wire:click="togglePin({{ $node->id }})"
                 aria-label="{{ $node->is_pinned ? 'Unpin' : 'Pin' }} {{ $node->title }}"
                 title="{{ $node->is_pinned ? __('Pinned') : __('Pin') }}"
-                class="flex h-5 w-5 items-center justify-center rounded text-[10px] text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]"
+                class="flex h-8 w-8 items-center justify-center rounded-md text-xs text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111] lg:h-5 lg:w-5 lg:text-[10px]"
             >
                 <span aria-hidden="true">{{ $node->is_pinned ? '★' : '☆' }}</span>
             </button>
@@ -99,7 +99,7 @@
                 wire:click="createPage({{ $node->id }})"
                 aria-label="Add sub-page under {{ $node->title }}"
                 title="{{ __('+ Sub-Page') }}"
-                class="flex h-5 w-5 items-center justify-center rounded text-xs text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111]"
+                class="flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#52525B] hover:bg-[#E4E4E7] hover:text-[#111111] lg:h-5 lg:w-5 lg:text-xs"
             >
                 <span aria-hidden="true">+</span>
             </button>
@@ -108,7 +108,7 @@
                 wire:click="requestDeletePage({{ $node->id }})"
                 aria-label="{{ __('Delete') }} {{ $node->title }}"
                 title="{{ __('Delete') }}"
-                class="flex h-5 w-5 items-center justify-center rounded text-[11px] text-[#71717A] hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                class="flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#71717A] hover:bg-[#FEE2E2] hover:text-[#B91C1C] lg:h-5 lg:w-5 lg:text-[11px]"
             >
                 <span aria-hidden="true">×</span>
             </button>

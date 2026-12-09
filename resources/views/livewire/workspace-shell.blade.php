@@ -95,31 +95,31 @@
     @toggle-right-sidebar.window="toggleRightSidebar()"
     @toggle-focus-mode.window="toggleFocusMode()"
     @click="handleWikiClick($event)"
-    class="flex h-screen w-full overflow-hidden bg-[#FFFFFF] text-[#111111]"
+    class="flex h-[100dvh] w-full overflow-hidden bg-[#FFFFFF] text-[#111111]"
 >
     {{-- Mobile Backdrop --}}
     <div
         x-show="mobileNavOpen || mobileAiOpen"
         x-cloak
         @click="mobileNavOpen = false; mobileAiOpen = false"
-        class="fixed inset-0 z-30 bg-[#111111]/20 xl:hidden"
+        class="fixed inset-0 z-30 bg-[#111111]/40 backdrop-blur-[1px] xl:hidden"
         aria-hidden="true"
     ></div>
 
-    {{-- LEFT SIDEBAR (260px, #FBFBFA) --}}
+    {{-- LEFT SIDEBAR (Responsive Mobile Sheet / 272px Desktop Rail) --}}
     <aside
         aria-label="Workspace navigation"
         :class="[
             mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
             leftSidebarOpen ? 'lg:flex' : 'lg:hidden'
         ]"
-        class="fixed inset-y-0 left-0 z-40 flex w-[260px] shrink-0 flex-col border-r border-[#EBEBEA] bg-[#FBFBFA] transition-transform duration-150 lg:static"
+        class="fixed inset-y-0 left-0 z-40 flex w-[88vw] max-w-[340px] shrink-0 flex-col border-r border-[#EBEBEA] bg-[#FBFBFA] shadow-2xl transition-transform duration-200 ease-out lg:static lg:w-[272px] lg:max-w-none lg:shadow-none"
     >
         {{-- Brand & Workspace Switcher --}}
         <div class="border-b border-[#EBEBEA] px-4 py-3.5">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex min-w-0 items-center gap-2.5">
-                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#111111] font-mono text-xs font-semibold text-[#FFFFFF]" aria-hidden="true">A</span>
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#111111] font-mono text-xs font-semibold text-[#FFFFFF]" aria-hidden="true">A</span>
                     <span class="truncate text-sm font-semibold tracking-tight text-[#111111]">Airel</span>
                 </div>
 
@@ -129,18 +129,25 @@
                         wire:click="$toggle('showNewWorkspaceForm')"
                         aria-label="Create new workspace"
                         title="New workspace"
-                        class="flex h-7 w-7 items-center justify-center rounded-md text-sm text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                        class="flex h-10 w-10 items-center justify-center rounded-lg text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] lg:h-7 lg:w-7"
                     >
-                        <span aria-hidden="true">+</span>
+                        <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M8 3.5v9M3.5 8h9" stroke-linecap="round" />
+                        </svg>
                     </button>
                     <button
                         type="button"
                         @click="toggleLeftSidebar()"
-                        aria-label="Collapse navigation sidebar"
+                        aria-label="{{ __('Close') }}"
                         title="Hide sidebar (Ctrl+\)"
-                        class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                        class="flex h-10 w-10 items-center justify-center rounded-lg text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] lg:h-7 lg:w-7"
                     >
-                        <span aria-hidden="true">«</span>
+                        <svg class="h-4 w-4 lg:hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
+                        </svg>
+                        <svg class="hidden h-4 w-4 lg:block" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path d="M9.5 4.5L6 8l3.5 3.5" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
                     </button>
                 </div>
             </div>
@@ -207,18 +214,21 @@
                     type="button"
                     wire:click="openOrCreateDailyNote"
                     @click="mobileNavOpen = false"
-                    class="flex items-center justify-center gap-1 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5]"
+                    class="flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#111111] transition hover:border-[#111111] hover:bg-[#F4F4F5] lg:min-h-[32px] lg:text-[11px]"
                 >
-                    <span aria-hidden="true">📅</span>
+                    <svg class="h-3.5 w-3.5 shrink-0 text-[#52525B]" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
+                        <path d="M5.5 2v2.5M10.5 2v2.5M2.5 6.5h11" stroke-linecap="round" />
+                    </svg>
                     <span class="truncate">{{ __("Today's Note") }}</span>
                 </button>
                 <button
                     type="button"
                     @click="$dispatch('open-command-palette'); mobileNavOpen = false"
-                    class="flex items-center justify-center gap-1.5 rounded-md border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111]"
+                    class="flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:border-[#111111] hover:text-[#111111] lg:min-h-[32px] lg:text-[11px]"
                 >
                     <span class="truncate">{{ __('Commands') }}</span>
-                    <kbd class="font-mono text-[9px] text-[#71717A]">^K</kbd>
+                    <kbd class="hidden font-mono text-[9px] text-[#71717A] sm:inline">^K</kbd>
                 </button>
             </div>
         </div>
@@ -242,11 +252,32 @@
                         aria-selected="{{ $isActiveMode ? 'true' : 'false' }}"
                         wire:click="setViewMode('{{ $mode['id'] }}')"
                         @click="mobileNavOpen = false"
-                        class="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition {{ $isActiveMode ? 'bg-[#EBEBEA] text-[#111111]' : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]' }}"
+                        class="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition lg:min-h-[32px] {{ $isActiveMode ? 'bg-[#EBEBEA] text-[#111111]' : 'text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]' }}"
                     >
-                        <span>{{ $mode['label'] }}</span>
+                        <span class="flex min-w-0 items-center gap-2">
+                            @if ($mode['id'] === 'document')
+                                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <rect x="3" y="2" width="10" height="12" rx="1.5" />
+                                    <path d="M5.5 5.5h5M5.5 8.5h5M5.5 11h3" stroke-linecap="round" />
+                                </svg>
+                            @elseif ($mode['id'] === 'graph')
+                                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <circle cx="4" cy="4" r="1.6" />
+                                    <circle cx="12" cy="5" r="1.6" />
+                                    <circle cx="8" cy="12" r="1.6" />
+                                    <path d="M5.5 4.4l4.8.4M4.8 5.5l2.4 4.8M11.2 6.5l-2.3 4" />
+                                </svg>
+                            @else
+                                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <rect x="2" y="2.5" width="3.5" height="11" rx="1" />
+                                    <rect x="6.25" y="2.5" width="3.5" height="8" rx="1" />
+                                    <rect x="10.5" y="2.5" width="3.5" height="10" rx="1" />
+                                </svg>
+                            @endif
+                            <span class="truncate">{{ $mode['label'] }}</span>
+                        </span>
                         @if ($mode['count'] !== null)
-                            <span class="font-mono text-[11px] {{ $isActiveMode ? 'text-[#111111]' : 'text-[#71717A]' }}">{{ $mode['count'] }}</span>
+                            <span class="font-mono text-[11px] tabular-nums {{ $isActiveMode ? 'text-[#111111]' : 'text-[#71717A]' }}">{{ $mode['count'] }}</span>
                         @endif
                     </button>
                 @endforeach
@@ -425,7 +456,7 @@
     {{-- CENTER CANVAS (#FFFFFF) --}}
     <div class="flex min-w-0 flex-1 flex-col bg-[#FFFFFF]">
         {{-- Top Utility Bar --}}
-        <header class="flex h-12 shrink-0 items-center justify-between border-b border-[#EBEBEA] px-4">
+        <header class="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[#EBEBEA] px-3 sm:px-4 lg:h-12">
             <div class="flex min-w-0 items-center gap-2">
                 <button
                     type="button"
@@ -433,7 +464,7 @@
                     :aria-expanded="leftSidebarOpen ? 'true' : 'false'"
                     aria-label="Toggle left sidebar"
                     title="Toggle sidebar (Ctrl+\)"
-                    class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111] lg:flex"
+                    class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111] lg:flex"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                         <rect x="2" y="2.5" width="12" height="11" rx="1.75" />
@@ -441,9 +472,31 @@
                     </svg>
                 </button>
 
-                <div class="flex min-w-0 items-center gap-1.5 text-xs text-[#71717A]">
-                    <span class="hidden truncate sm:inline">{{ $workspace->name }}</span>
-                    <span class="hidden sm:inline" aria-hidden="true">/</span>
+                {{-- Mobile Page Switcher Trigger in Header --}}
+                <button
+                    type="button"
+                    @click="mobileNavOpen = true; mobileAiOpen = false"
+                    aria-label="{{ __('Pages') }}"
+                    class="flex min-h-[40px] min-w-0 items-center gap-1.5 rounded-lg px-1.5 text-left text-sm font-semibold text-[#111111] transition hover:bg-[#F4F4F5] lg:hidden"
+                >
+                    <span class="truncate">
+                        @if ($viewMode === 'document')
+                            {{ $this->activePage?->title ?? __('No Page Selected') }}
+                        @elseif ($viewMode === 'graph')
+                            {{ __('Knowledge Graph') }}
+                        @else
+                            {{ __('Database & Kanban') }}
+                        @endif
+                    </span>
+                    <svg class="h-3.5 w-3.5 shrink-0 text-[#71717A]" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <path d="M4.5 6.5L8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </button>
+
+                {{-- Desktop Breadcrumb --}}
+                <div class="hidden min-w-0 items-center gap-1.5 text-xs text-[#71717A] lg:flex">
+                    <span class="truncate">{{ $workspace->name }}</span>
+                    <span aria-hidden="true">/</span>
                     <span class="truncate font-medium text-[#111111]">
                         @if ($viewMode === 'document')
                             {{ $this->activePage?->title ?? __('No Page Selected') }}
@@ -465,12 +518,12 @@
                         {{ __('Saving...') }}
                     </span>
 
-                    <div class="flex shrink-0 items-center rounded-md border border-[#EBEBEA] bg-[#FBFBFA] p-0.5" role="group" aria-label="Editor layout">
+                    <div class="flex shrink-0 items-center rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] p-0.5" role="group" aria-label="Editor layout">
                         @foreach (['write' => __('Write'), 'split' => __('Split'), 'preview' => __('Preview')] as $tabKey => $tabLabel)
                             <button
                                 type="button"
                                 wire:click="setEditorTab('{{ $tabKey }}')"
-                                class="whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium transition {{ $tabKey === 'split' ? 'hidden lg:inline-flex' : 'inline-flex' }} {{ $editorTab === $tabKey ? 'border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111]' : 'text-[#52525B] hover:text-[#111111]' }}"
+                                class="min-h-[34px] whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition lg:min-h-[26px] lg:px-2 lg:text-[11px] {{ $tabKey === 'split' ? 'hidden lg:inline-flex' : 'inline-flex items-center' }} {{ $editorTab === $tabKey ? 'border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] shadow-2xs' : 'text-[#52525B] hover:text-[#111111]' }}"
                             >{{ $tabLabel }}</button>
                         @endforeach
                     </div>
@@ -481,9 +534,18 @@
                     @click="cycleThemeOptimistic()"
                     aria-label="{{ __('Theme') }}"
                     title="{{ __('Theme') }}"
-                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#EBEBEA] bg-[#FFFFFF] text-xs text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] text-[#52525B] transition hover:border-[#111111] hover:bg-[#F4F4F5] hover:text-[#111111] lg:h-8 lg:w-8"
                 >
-                    <span aria-hidden="true" x-text="optimisticTheme === 'dark' ? '☾' : (optimisticTheme === 'sepia' ? '◐' : '☀')"></span>
+                    <svg x-show="optimisticTheme === 'light'" class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <circle cx="10" cy="10" r="3.5" />
+                        <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" stroke-linecap="round" />
+                    </svg>
+                    <svg x-show="optimisticTheme === 'dark'" x-cloak class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <path d="M15.8 12.6A6.5 6.5 0 0 1 7.4 4.2a6.5 6.5 0 1 0 8.4 8.4Z" stroke-linejoin="round" />
+                    </svg>
+                    <svg x-show="optimisticTheme === 'sepia'" x-cloak class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                        <path d="M4 4.5h5a2 2 0 0 1 2 2v9.5H5.5A1.5 1.5 0 0 1 4 14.5v-10ZM16 4.5h-5a2 2 0 0 0-2 2v9.5h5.5a1.5 1.5 0 0 0 1.5-1.5v-10Z" stroke-linejoin="round" />
+                    </svg>
                 </button>
 
                 <button
@@ -493,7 +555,7 @@
                     aria-label="{{ __('Vault AI') }}"
                     title="Toggle Vault AI sidebar (Ctrl+Shift+\)"
                     :class="rightSidebarOpen ? 'border-[#EBEBEA] bg-[#FBFBFA] text-[#52525B] hover:border-[#111111] hover:text-[#111111]' : 'border-[#111111] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]'"
-                    class="hidden h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition lg:flex"
+                    class="hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition lg:flex"
                 >
                     <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                         <rect x="2" y="2.5" width="12" height="11" rx="1.75" />
@@ -505,7 +567,7 @@
         </header>
 
         {{-- Active Mode Content --}}
-        <main class="flex-1 overflow-y-auto pb-20 lg:pb-0">
+        <main class="flex-1 overflow-y-auto pb-24 lg:pb-0">
             @if ($viewMode === 'document')
                 @include('livewire.partials.document-view')
             @elseif ($viewMode === 'graph')
@@ -520,15 +582,16 @@
             aria-label="Mobile workspace navigation"
             class="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#EBEBEA] bg-[#FBFBFA]/95 backdrop-blur-xs lg:hidden"
         >
-            <div class="grid h-14 grid-cols-5">
+            <div class="grid h-[60px] grid-cols-5">
                 <button
                     type="button"
                     @click="mobileNavOpen = !mobileNavOpen; mobileAiOpen = false"
                     :aria-pressed="mobileNavOpen ? 'true' : 'false'"
                     :class="mobileNavOpen ? 'text-[#111111] font-semibold' : 'text-[#71717A]'"
-                    class="flex flex-col items-center justify-center gap-0.5 text-[10px] transition"
+                    class="relative flex flex-col items-center justify-center gap-1 text-[11px] transition active:bg-[#F4F4F5]"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <span x-show="mobileNavOpen" x-cloak class="absolute top-0 h-0.5 w-8 rounded-full bg-[#111111]" aria-hidden="true"></span>
+                    <svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke-linecap="round" />
                     </svg>
                     <span class="whitespace-nowrap leading-none">{{ __('Pages') }}</span>
@@ -539,9 +602,12 @@
                     wire:click="setViewMode('document')"
                     @click="mobileNavOpen = false; mobileAiOpen = false"
                     aria-current="{{ $viewMode === 'document' ? 'page' : 'false' }}"
-                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition {{ $viewMode === 'document' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                    class="relative flex flex-col items-center justify-center gap-1 text-[11px] transition active:bg-[#F4F4F5] {{ $viewMode === 'document' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    @if ($viewMode === 'document')
+                        <span class="absolute top-0 h-0.5 w-8 rounded-full bg-[#111111]" aria-hidden="true"></span>
+                    @endif
+                    <svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <rect x="3" y="2" width="10" height="12" rx="1.5" />
                         <path d="M5.5 5.5h5M5.5 8.5h5M5.5 11h3" stroke-linecap="round" />
                     </svg>
@@ -553,9 +619,12 @@
                     wire:click="setViewMode('graph')"
                     @click="mobileNavOpen = false; mobileAiOpen = false"
                     aria-current="{{ $viewMode === 'graph' ? 'page' : 'false' }}"
-                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition {{ $viewMode === 'graph' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                    class="relative flex flex-col items-center justify-center gap-1 text-[11px] transition active:bg-[#F4F4F5] {{ $viewMode === 'graph' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    @if ($viewMode === 'graph')
+                        <span class="absolute top-0 h-0.5 w-8 rounded-full bg-[#111111]" aria-hidden="true"></span>
+                    @endif
+                    <svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <circle cx="4" cy="4" r="1.75" />
                         <circle cx="12" cy="5" r="1.75" />
                         <circle cx="8" cy="12" r="1.75" />
@@ -569,9 +638,12 @@
                     wire:click="setViewMode('database')"
                     @click="mobileNavOpen = false; mobileAiOpen = false"
                     aria-current="{{ $viewMode === 'database' ? 'page' : 'false' }}"
-                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition {{ $viewMode === 'database' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
+                    class="relative flex flex-col items-center justify-center gap-1 text-[11px] transition active:bg-[#F4F4F5] {{ $viewMode === 'database' ? 'font-semibold text-[#111111]' : 'text-[#71717A]' }}"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    @if ($viewMode === 'database')
+                        <span class="absolute top-0 h-0.5 w-8 rounded-full bg-[#111111]" aria-hidden="true"></span>
+                    @endif
+                    <svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <rect x="2" y="2.5" width="3.5" height="11" rx="1" />
                         <rect x="6.25" y="2.5" width="3.5" height="8" rx="1" />
                         <rect x="10.5" y="2.5" width="3.5" height="10" rx="1" />
@@ -584,9 +656,10 @@
                     @click="mobileAiOpen = !mobileAiOpen; mobileNavOpen = false"
                     :aria-pressed="mobileAiOpen ? 'true' : 'false'"
                     :class="mobileAiOpen ? 'text-[#111111] font-semibold' : 'text-[#71717A]'"
-                    class="flex flex-col items-center justify-center gap-1 text-[10px] transition"
+                    class="relative flex flex-col items-center justify-center gap-1 text-[11px] transition active:bg-[#F4F4F5]"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <span x-show="mobileAiOpen" x-cloak class="absolute top-0 h-0.5 w-8 rounded-full bg-[#111111]" aria-hidden="true"></span>
+                    <svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <circle cx="8" cy="8" r="5.5" />
                         <circle cx="8" cy="8" r="1.75" fill="currentColor" />
                     </svg>
@@ -596,14 +669,14 @@
         </nav>
     </div>
 
-    {{-- RIGHT SIDEBAR (320px, #FBFBFA): Groq AI Vault Intelligence --}}
+    {{-- RIGHT SIDEBAR (Responsive Mobile Sheet / 328px Desktop Rail): Groq AI Vault Intelligence --}}
     <aside
         aria-label="Groq AI Vault Intelligence"
         :class="[
             mobileAiOpen ? 'translate-x-0' : 'translate-x-full xl:translate-x-0',
             rightSidebarOpen ? 'xl:flex' : 'xl:hidden'
         ]"
-        class="fixed inset-y-0 right-0 z-40 flex w-[320px] shrink-0 flex-col border-l border-[#EBEBEA] bg-[#FBFBFA] transition-transform duration-150 xl:static"
+        class="fixed inset-y-0 right-0 z-40 flex w-[90vw] max-w-[380px] shrink-0 flex-col border-l border-[#EBEBEA] bg-[#FBFBFA] shadow-2xl transition-transform duration-200 ease-out xl:static xl:w-[328px] xl:max-w-none xl:shadow-none"
     >
         @include('livewire.partials.ai-sidebar')
     </aside>
@@ -796,7 +869,7 @@
                     {{ __('Delete ":title"?', ['title' => $confirmingDeletePageTitle]) }}
                 </h2>
                 <p class="mt-2 text-xs leading-relaxed text-[#52525B]">
-                    {{ __('This permanently removes the note, its cached AI insights, and its graph links. Any nested sub-pages will be kept as top-level notes.') }}
+                    {{ __('This moves the note to Trash (you can restore it anytime from Settings > Trash) and disables any public share link. Nested sub-pages will be kept as top-level notes.') }}
                 </p>
                 <div class="mt-5 flex items-center justify-end gap-2">
                     <button

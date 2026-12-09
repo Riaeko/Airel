@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return Auth::check()
         ? redirect()->route('workspace')
-        : redirect()->route('login');
+        : view('landing');
 })->name('home');
 
 Route::get('/s/{token}', SharedPageView::class)

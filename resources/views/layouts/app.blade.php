@@ -52,6 +52,31 @@
 >
     {{ $slot }}
 
+    {{-- Offline Connection Guard (Overlay banner: zero layout shift) --}}
+    <div
+        x-data="{ offline: typeof navigator !== 'undefined' ? !navigator.onLine : false }"
+        @offline.window="offline = true"
+        @online.window="offline = false"
+        x-show="offline"
+        x-cloak
+        role="status"
+        aria-live="polite"
+        class="pointer-events-none fixed inset-x-0 top-14 z-50 mx-auto max-w-md px-4 lg:top-3"
+    >
+        <div class="pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-[#B45309] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E] shadow-sm">
+            <p class="font-medium leading-snug">
+                {{ __('You are offline. Edits will not save until you reconnect.') }}
+            </p>
+            <button
+                type="button"
+                @click="window.location.reload()"
+                class="shrink-0 rounded-md border border-[#B45309] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#92400E] transition hover:bg-[#FEF3C7]"
+            >
+                {{ __('Retry') }}
+            </button>
+        </div>
+    </div>
+
     @auth
         {{-- Optional Idle Auto-Logout Warning Banner --}}
         <div

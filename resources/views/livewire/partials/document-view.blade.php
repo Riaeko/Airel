@@ -49,11 +49,94 @@
                 </div>
             </div>
 
-            <div class="flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 pt-0.5 md:w-auto md:shrink-0 md:flex-wrap md:overflow-visible md:pb-0 md:pt-1">
+            {{-- Mobile Compact Action Row: Share + More (...) Menu --}}
+            <div x-data="{ actionsOpen: false }" @keydown.escape.window="actionsOpen = false" class="relative flex items-center justify-between gap-2 md:hidden">
                 <button
                     type="button"
                     wire:click="openShareModal"
-                    class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition {{ $page->isShared() ? 'border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#27272A]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
+                    class="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition {{ $page->isShared() ? 'border-[#111111] bg-[#111111] text-[#FFFFFF]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] active:bg-[#F4F4F5]' }}"
+                >
+                    @if ($page->isShared())
+                        <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
+                        <span>{{ __('Shared') }}</span>
+                    @else
+                        <span>{{ __('Share') }}</span>
+                    @endif
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="createPage({{ $page->id }})"
+                    class="inline-flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#111111] transition active:bg-[#F4F4F5]"
+                >
+                    {{ __('+ Sub-Page') }}
+                </button>
+
+                <button
+                    type="button"
+                    @click="actionsOpen = !actionsOpen"
+                    :aria-expanded="actionsOpen ? 'true' : 'false'"
+                    aria-label="{{ __('More actions') }}"
+                    class="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg border border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] transition active:bg-[#F4F4F5]"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <circle cx="3.5" cy="8" r="1.25" />
+                        <circle cx="8" cy="8" r="1.25" />
+                        <circle cx="12.5" cy="8" r="1.25" />
+                    </svg>
+                </button>
+
+                <div
+                    x-show="actionsOpen"
+                    x-cloak
+                    @click.outside="actionsOpen = false"
+                    class="absolute right-0 top-12 z-30 w-56 rounded-xl border border-[#EBEBEA] bg-[#FFFFFF] p-1.5 shadow-lg"
+                >
+                    <button
+                        type="button"
+                        wire:click="togglePin({{ $page->id }})"
+                        @click="actionsOpen = false"
+                        class="flex min-h-[42px] w-full items-center justify-between rounded-lg px-3 text-left text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+                    >
+                        <span>{{ $page->is_pinned ? __('Pinned') : __('Pin') }}</span>
+                        <span class="font-mono text-[10px] text-[#71717A]">{{ $page->is_pinned ? 'ON' : 'OFF' }}</span>
+                    </button>
+                    <label class="flex min-h-[42px] w-full cursor-pointer items-center rounded-lg px-3 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]">
+                        <span>{{ __('Import Sub .md') }}</span>
+                        <input
+                            type="file"
+                            wire:model="subPageImportFiles"
+                            accept=".md,.markdown,.txt"
+                            multiple
+                            @change="actionsOpen = false"
+                            class="sr-only"
+                        >
+                    </label>
+                    <a
+                        href="{{ route('page.export', [$workspace, $page]) }}"
+                        @click="actionsOpen = false"
+                        class="flex min-h-[42px] w-full items-center rounded-lg px-3 text-xs font-medium text-[#111111] transition hover:bg-[#F4F4F5]"
+                    >
+                        {{ __('Export .md') }}
+                    </a>
+                    <div class="my-1 border-t border-[#EBEBEA]"></div>
+                    <button
+                        type="button"
+                        wire:click="requestDeletePage({{ $page->id }})"
+                        @click="actionsOpen = false"
+                        class="flex min-h-[42px] w-full items-center rounded-lg px-3 text-left text-xs font-medium text-[#B91C1C] transition hover:bg-[#FEE2E2]"
+                    >
+                        {{ __('Delete') }}
+                    </button>
+                </div>
+            </div>
+
+            {{-- Desktop Inline Action Bar --}}
+            <div class="hidden items-center gap-1.5 pt-1 md:flex md:shrink-0 md:flex-wrap">
+                <button
+                    type="button"
+                    wire:click="openShareModal"
+                    class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition {{ $page->isShared() ? 'border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#27272A]' : 'border-[#EBEBEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F4F4F5]' }}"
                 >
                     @if ($page->isShared())
                         <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true"></span>
@@ -69,7 +152,7 @@
                     wire:click="togglePin({{ $page->id }})"
                     :aria-pressed="pinned ? 'true' : 'false'"
                     :class="pinned ? 'border-[#111111] bg-[#F4F4F5] text-[#111111]' : 'border-[#EBEBEA] text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#111111]'"
-                    class="shrink-0 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-medium transition"
+                    class="shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-medium transition"
                     x-text="pinned ? @js(__('Pinned')) : @js(__('Pin'))"
                 >
                     {{ $page->is_pinned ? __('Pinned') : __('Pin') }}
@@ -77,11 +160,11 @@
                 <button
                     type="button"
                     wire:click="createPage({{ $page->id }})"
-                    class="shrink-0 whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
                     {{ __('+ Sub-Page') }}
                 </button>
-                <label class="inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]">
+                <label class="inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]">
                     <span wire:loading.remove wire:target="subPageImportFiles">{{ __('Import Sub .md') }}</span>
                     <span wire:loading wire:target="subPageImportFiles">{{ __('Importing...') }}</span>
                     <input
@@ -94,7 +177,7 @@
                 </label>
                 <a
                     href="{{ route('page.export', [$workspace, $page]) }}"
-                    class="shrink-0 whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
                 >
                     {{ __('Export .md') }}
                 </a>
@@ -102,16 +185,36 @@
                     type="button"
                     wire:click="requestDeletePage({{ $page->id }})"
                     aria-label="{{ __('Delete') }} {{ $page->title }}"
-                    class="shrink-0 whitespace-nowrap rounded-md border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                    class="shrink-0 whitespace-nowrap rounded-lg border border-[#EBEBEA] px-2.5 py-1.5 text-xs font-medium text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
                 >
                     {{ __('Delete') }}
                 </button>
             </div>
         </div>
 
-        {{-- Notion-Style Inline Property Bar --}}
-        <section aria-label="Page properties" class="mt-6 rounded-lg border border-[#EBEBEA] bg-[#FBFBFA] px-4 py-3">
-            <dl class="grid grid-cols-1 gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2">
+        {{-- Inline Property Bar (Collapsible on Mobile, Always Open on Desktop) --}}
+        <section
+            x-data="{ mobilePropsOpen: false }"
+            aria-label="Page properties"
+            class="mt-5 rounded-xl border border-[#EBEBEA] bg-[#FBFBFA] px-3.5 py-2.5 sm:mt-6 sm:px-4 sm:py-3"
+        >
+            <button
+                type="button"
+                @click="mobilePropsOpen = !mobilePropsOpen"
+                :aria-expanded="mobilePropsOpen ? 'true' : 'false'"
+                class="flex min-h-[36px] w-full items-center justify-between gap-2 text-left text-xs md:hidden"
+            >
+                <span class="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-0.5 font-medium text-[#111111]">
+                        {{ $page->status?->label() ?? ucfirst((string) $page->status) }}
+                    </span>
+                    <span class="truncate text-[#52525B]">{{ $pageCategory }}</span>
+                    <span class="font-mono text-[10px] text-[#71717A]">· {{ $outgoingCount + $incomingCount }} {{ __('Links') }}</span>
+                </span>
+                <span class="shrink-0 font-mono text-[11px] font-medium text-[#52525B]" x-text="mobilePropsOpen ? @js(__('Hide')) : @js(__('Details'))"></span>
+            </button>
+
+            <dl :class="mobilePropsOpen ? 'mt-3 border-t border-[#EBEBEA] pt-3 grid' : 'hidden md:grid'" class="grid-cols-1 gap-x-6 gap-y-2.5 text-xs sm:grid-cols-2">
                 <div class="flex items-center gap-3">
                     <dt class="w-24 shrink-0 text-[#71717A]">{{ __('Status') }}</dt>
                     <dd class="flex-1">

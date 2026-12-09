@@ -38,9 +38,14 @@
             @click="toggleRightSidebar()"
             aria-label="{{ __('Close') }}"
             title="Hide Vault AI sidebar (Ctrl+Shift+\)"
-            class="flex h-7 w-7 items-center justify-center rounded-md text-xs text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111]"
+            class="flex h-10 w-10 items-center justify-center rounded-lg text-[#52525B] transition hover:bg-[#F4F4F5] hover:text-[#111111] xl:h-7 xl:w-7"
         >
-            <span aria-hidden="true">»</span>
+            <svg class="h-4 w-4 xl:hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round" />
+            </svg>
+            <svg class="hidden h-4 w-4 xl:block" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M6.5 4.5L10 8l-3.5 3.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
         </button>
     </div>
 

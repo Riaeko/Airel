@@ -2,6 +2,7 @@
     @php
         $sharedCount = $this->sharedPages->count();
         $tagCount = $this->managedTags->count();
+        $trashCount = $this->trashedPages->count();
         $canDeleteWorkspace = $this->workspaces->count() > 1;
         $groqConfigured = filled(config('ai.providers.groq.key'));
     @endphp
@@ -38,6 +39,7 @@
                         ['id' => 'appearance', 'label' => __('Appearance'), 'count' => null],
                         ['id' => 'sharing', 'label' => __('Shared Links'), 'count' => $sharedCount],
                         ['id' => 'tags', 'label' => __('Tags'), 'count' => $tagCount],
+                        ['id' => 'trash', 'label' => __('Trash'), 'count' => $trashCount],
                         ['id' => 'account', 'label' => __('Account'), 'count' => null],
                     ];
                 @endphp
@@ -73,6 +75,8 @@
                             {{ __('Shared Links') }}
                         @elseif ($settingsTab === 'tags')
                             {{ __('Tags & Taxonomy') }}
+                        @elseif ($settingsTab === 'trash')
+                            {{ __('Recently Deleted') }}
                         @else
                             {{ __('Account & Security') }}
                         @endif
@@ -474,7 +478,67 @@
                             </div>
                         @endif
 
-                    {{-- TAB 4: ACCOUNT & SECURITY --}}
+                    {{-- TAB 5: TRASH / RECENTLY DELETED --}}
+                    @elseif ($settingsTab === 'trash')
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs text-[#71717A]">
+                                {{ __('Restore deleted pages or remove them permanently.') }}
+                            </p>
+                            @if ($trashCount > 0)
+                                <button
+                                    type="button"
+                                    wire:click="emptyTrash"
+                                    class="shrink-0 rounded-md border border-[#EBEBEA] px-2.5 py-1 text-[11px] font-medium text-[#B91C1C] transition hover:border-[#B91C1C] hover:bg-[#FEE2E2]"
+                                >
+                                    {{ __('Empty Trash') }}
+                                </button>
+                            @endif
+                        </div>
+
+                        @if ($this->trashedPages->isEmpty())
+                            <div class="rounded-lg border border-dashed border-[#EBEBEA] bg-[#FBFBFA] px-4 py-10 text-center">
+                                <p class="text-xs font-medium text-[#111111]">{{ __('Trash is empty') }}</p>
+                                <p class="mt-1 text-xs text-[#71717A]">
+                                    {{ __('Deleted notes appear here so you can restore them anytime.') }}
+                                </p>
+                            </div>
+                        @else
+                            <div class="divide-y divide-[#EBEBEA] rounded-lg border border-[#EBEBEA]">
+                                @foreach ($this->trashedPages as $trashed)
+                                    <div wire:key="trashed-row-{{ $trashed->id }}" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="flex items-center gap-2 text-xs font-medium text-[#111111]">
+                                                <span aria-hidden="true">{{ $trashed->icon ?: '📄' }}</span>
+                                                <span class="truncate">{{ $trashed->title }}</span>
+                                            </p>
+                                            @if ($trashed->deleted_at)
+                                                <p class="mt-0.5 font-mono text-[10px] text-[#71717A]">
+                                                    {{ __('Deleted') }} {{ $trashed->deleted_at->diffForHumans() }}
+                                                </p>
+                                            @endif
+                                        </div>
+                                        <div class="flex shrink-0 items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                wire:click="restoreTrashedPage({{ $trashed->id }})"
+                                                class="rounded border border-[#111111] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#111111] transition hover:bg-[#111111] hover:text-[#FFFFFF]"
+                                            >
+                                                {{ __('Restore') }}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                wire:click="forceDeleteTrashedPage({{ $trashed->id }})"
+                                                class="rounded border border-[#EBEBEA] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#71717A] transition hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                                            >
+                                                {{ __('Delete Forever') }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                    {{-- TAB 6: ACCOUNT & SECURITY --}}
                     @else
                         <form
                             wire:submit="updateAccountProfile"

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "name": "Airel Studio",
+  "themes": {
+    "light": {
+      "bg": "#FFFFFF",
+      "surface": "#F8F8F7",
+      "hover": "#F1F1EF",
+      "active": "#E8E8E5",
+      "border": "#E5E7EB",
+      "borderStrong": "#D1D5DB",
+      "ink": "#111827",
+      "inkSecondary": "#4B5563",
+      "muted": "#5A5F69",
+      "accent": "#111827",
+      "accentFg": "#FFFFFF"
+    },
+    "dark": {
+      "bg": "#0E0E11",
+      "surface": "#151519",
+      "hover": "#1E1E24",
+      "active": "#27272E",
+      "border": "#26262D",
+      "borderStrong": "#3B3B45",
+      "ink": "#F4F4F5",
+      "inkSecondary": "#D4D4D8",
+      "muted": "#A1A1AA",
+      "accent": "#F4F4F5",
+      "accentFg": "#0E0E11",
+      "selectionBg": "#E4E4E7",
+      "selectionFg": "#0C0C0E"
+    },
+    "sepia": {
+      "bg": "#FAF6EE",
+      "surface": "#F2ECE0",
+      "hover": "#E9E0CF",
+      "active": "#DFD5C3",
+      "border": "#DFD5C3",
+      "borderStrong": "#C9BDA6",
+      "ink": "#1C1917",
+      "inkSecondary": "#44403C",
+      "muted": "#57534E",
+      "accent": "#1C1917",
+      "accentFg": "#FAF6EE"
+    }
+  },
+  "typography": {
+    "sans": "Inter",
+    "mono": "JetBrains Mono",
+    "heroClamp": "clamp(2rem, 4.5vw, 3.25rem)"
+  },
+  "radii": {
+    "control": "8px",
+    "card": "12px",
+    "stage": "16px"
+  }
+}

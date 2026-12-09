@@ -13,15 +13,15 @@
 
 :root {
     --airel-bg: #FFFFFF;
-    --airel-surface: #FBFBFA;
-    --airel-hover: #F4F4F5;
-    --airel-active: #EBEBEA;
-    --airel-border: #EBEBEA;
-    --airel-border-strong: #D4D4D8;
-    --airel-ink: #111111;
-    --airel-ink-secondary: #52525B;
-    --airel-muted: #71717A;
-    --airel-accent: #111111;
+    --airel-surface: #F8F8F7;
+    --airel-hover: #F1F1EF;
+    --airel-active: #E8E8E5;
+    --airel-border: #E5E7EB;
+    --airel-border-strong: #D1D5DB;
+    --airel-ink: #111827;
+    --airel-ink-secondary: #4B5563;
+    --airel-muted: #5A5F69;
+    --airel-accent: #111827;
     --airel-accent-hover: #27272A;
     --airel-accent-fg: #FFFFFF;
     --airel-orphan-bg: #FFFBEB;
@@ -29,26 +29,26 @@
     --airel-orphan-ink: #92400E;
     --airel-edge: #D4D4D8;
     --airel-selection-bg: #BFDBFE;
-    --airel-selection-fg: #111111;
-    --airel-caret: #111111;
+    --airel-selection-fg: #111827;
+    --airel-caret: #111827;
     --airel-doc-max: 980px;
     --airel-doc-font: var(--font-sans);
 }
 
 html[data-theme='dark'] {
     color-scheme: dark;
-    --airel-bg: #0C0C0E;
-    --airel-surface: #141417;
+    --airel-bg: #0E0E11;
+    --airel-surface: #151519;
     --airel-hover: #1E1E24;
-    --airel-active: #27272F;
-    --airel-border: #27272E;
-    --airel-border-strong: #3F3F46;
+    --airel-active: #27272E;
+    --airel-border: #26262D;
+    --airel-border-strong: #3B3B45;
     --airel-ink: #F4F4F5;
     --airel-ink-secondary: #D4D4D8;
     --airel-muted: #A1A1AA;
     --airel-accent: #F4F4F5;
     --airel-accent-hover: #E4E4E7;
-    --airel-accent-fg: #0C0C0E;
+    --airel-accent-fg: #0E0E11;
     --airel-orphan-bg: #2B1F09;
     --airel-orphan-border: #F59E0B;
     --airel-orphan-ink: #FDE68A;
@@ -171,6 +171,12 @@ html[data-page-width='wide'] {
     body {
         background-color: var(--airel-bg);
         color: var(--airel-ink);
+        font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--airel-border-strong) transparent;
     }
 
     select option {

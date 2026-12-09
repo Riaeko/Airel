@@ -45,6 +45,8 @@ return [
 
     'email_verification_required' => filter_var(env('EMAIL_VERIFICATION_REQUIRED', false), FILTER_VALIDATE_BOOL),
 
+    'ai_rate_limit_per_hour' => (int) env('AI_RATE_LIMIT_PER_HOUR', 30),
+
     /*
     |--------------------------------------------------------------------------
     | Application URL

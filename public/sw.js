@@ -1,4 +1,4 @@
-const CACHE_NAME = 'airel-static-v2';
+const CACHE_NAME = 'airel-static-v3';
 const PRECACHE_URLS = [
     '/offline.html',
     '/manifest.webmanifest',
